@@ -21,6 +21,19 @@ npm test               # model-checker unit tests (Node's built-in runner)
 `scripts/dev-bg.sh` starts the dev server in the background on port 3123. `scripts/shoot.mjs`
 takes screenshots with the system Chrome (add `--dark`, `--mobile`, or `--only=<name>`).
 
+## Publish
+
+`.github/workflows/pages.yml` publishes the site to GitHub Pages on every push to `main`, and can
+also be run by hand from the Actions tab. It runs `npm ci`, the typecheck and the tests, builds
+the site with search, builds the single file, and adds it to the site as `/think-tla.html`.
+
+One-time setup: in the repository's Settings → Pages, set **Source** to **GitHub Actions**.
+
+A project site lives under `/<repo>/`, so the workflow passes that prefix to the build as
+`PAGES_BASE_PATH` (from `actions/configure-pages`). With a custom domain the prefix is empty. To
+check a subpath build locally: `PAGES_BASE_PATH=/ThinkTLA npm run build`, then serve `out/` under
+`/ThinkTLA/`. Plain `npm run build` stays at the root.
+
 ## Layout
 
 | Path | What it is |

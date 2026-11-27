@@ -30,6 +30,9 @@ import { zip } from '../lib/zip.ts'
 // the site fetches spec files from /specs/ the first time they're shown, and
 // loads an example folder's manifest as a separate chunk.
 
+// Where the site is served from: '' locally, '/<repo>' on GitHub Pages (next.config.mjs).
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
+
 const pending = new Map<string, Promise<string>>()
 
 function load(name: string): Promise<string> {
@@ -37,7 +40,7 @@ function load(name: string): Promise<string> {
   if (embedded !== undefined) return Promise.resolve(embedded)
   let p = pending.get(name)
   if (!p) {
-    p = fetch(`/specs/${name}`).then((r) => {
+    p = fetch(`${BASE}/specs/${name}`).then((r) => {
       if (!r.ok) throw new Error(`${r.status}`)
       return r.text()
     })
@@ -284,7 +287,7 @@ function FlatFiles({ setName }: { setName: SpecSetName }) {
               <FileView name={file.name} text={text} />
             ) : failed[file.name] ? (
               <p className="spf-msg">
-                Couldn’t load this file. <a href={`/specs/${file.name}`}>Open {file.name}</a>.
+                Couldn’t load this file. <a href={`${BASE}/specs/${file.name}`}>Open {file.name}</a>.
               </p>
             ) : (
               <p className="spf-msg">Loading {file.name}…</p>

@@ -97,6 +97,8 @@ export default defineConfig({
     },
   },
   define: {
+    // The single file embeds its specs; it never fetches from a base path.
+    'process.env.NEXT_PUBLIC_BASE_PATH': JSON.stringify(''),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
     __SPECS__: JSON.stringify(
       Object.fromEntries(

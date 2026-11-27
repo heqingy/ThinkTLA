@@ -1,0 +1,68 @@
+# Build the site and publish it to GitHub Pages on every push to main.
+# One-time setup: repository Settings → Pages → Build and deployment → Source: GitHub Actions.
+name: Publish the site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push waits for the running one instead of cancelling it.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      # Tells the build where Pages serves the site: /<repo> for a project site, '' for a custom domain.
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test (browser model checker counts pinned to TLC, specs, zips)
+        run: npm test
+
+      - name: Build the site (with search)
+        run: npm run build
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      - name: Build the single-file edition
+        run: npm run build:single
+
+      - name: Add the single file to the site
+        run: |
+          cp dist-single/think-tla.html out/think-tla.html
+          touch out/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
