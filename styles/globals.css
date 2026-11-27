@@ -3662,3 +3662,84 @@ aside ul > li:not(:has(a, button)) {
   letter-spacing: 0.02em;
   color: var(--ink-3) !important;
 }
+
+/* The code line that produced a state, at the top of its card: the same box as the line in the
+   thread's step list (Interleaver StepTag). */
+.il-steptag {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin: -0.45rem -0.6rem 0.25rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 7px 7px 0 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--tc-soft);
+  color: var(--ink);
+  font-size: 0.74rem;
+  position: relative;
+  z-index: 1;
+}
+.il-card > .il-steptag {
+  padding: 0.22rem 0.6rem;
+  border-radius: 7px 7px 0 0;
+}
+.il-steptag code {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.il-steptag-who {
+  font-family: var(--x-font-sans);
+  font-weight: 700;
+  color: var(--tc);
+}
+.il-steptag.is-start {
+  background: var(--panel-2);
+  color: var(--ink-3);
+  font-family: var(--x-font-sans);
+}
+.il-pluscal .il-steptag {
+  margin: -0.35rem -0.5rem 0.2rem;
+  font-size: 0.68rem;
+}
+.il-pluscal .il-card > .il-steptag {
+  padding: 0.2rem 0.5rem;
+}
+/* The arrows between states carry only the thread's color now; the card says what ran. */
+.il-arrow:empty {
+  width: 2rem;
+  padding: 0 0 0.9rem;
+}
+
+/* The copy of a step's line in flight, drawn on the stage so the scrolling strip can't clip it. */
+.il-tag-flight {
+  box-sizing: border-box;
+  white-space: nowrap;
+  font-family: var(--x-font-mono);
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  margin: 0;
+  border: 1px solid var(--tc);
+  border-radius: 7px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+  pointer-events: none;
+}
+
+/* Info callouts: Nextra colors every word blue. Use the page's ink on a soft tint instead, like the
+   single-file build's callouts, with only the icon in the accent color. */
+.nextra-callout[class*='bg-blue'] {
+  --callout-accent: hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness));
+  color: var(--ink-2) !important;
+  background: color-mix(in srgb, var(--callout-accent) 6%, var(--panel)) !important;
+  border-color: color-mix(in srgb, var(--callout-accent) 28%, transparent) !important;
+}
+.nextra-callout[class*='bg-blue'] strong {
+  color: var(--ink);
+}
+.nextra-callout[class*='bg-blue'] > :first-child {
+  color: var(--callout-accent);
+}

@@ -3,7 +3,6 @@ title: Model the system
 description: Abstraction, states, steps, and behaviors, using a shared counter and two threads.
 ---
 
-import { Callout } from 'nextra/components'
 import { Code } from '../../components/Code.tsx'
 import { Abstraction } from '../../components/Abstraction.tsx'
 import { Challenge } from '../../components/Challenge.tsx'
@@ -38,8 +37,8 @@ A model keeps the first group and drops the rest. This is the most valuable part
 and it needs no tools at all. Just asking "what are the states, and which steps change them?"
 often simplifies a design on its own.
 
-<Callout type="info">
-  **What this model assumes.** Leaving things out is a decision, so write it down:
+<details className="aside">
+<summary>**What this model assumes.** Leaving things out is a decision, so write it down. Open for the list.</summary>
 
   - Each thread increments exactly once.
   - Each read and each write of `counter` is atomic on its own, and memory is sequentially
@@ -52,7 +51,8 @@ often simplifies a design on its own.
 
   Dropping any one of these gives a new model with new behaviors to check. That makes a good
   exercise once you've finished this example.
-</Callout>
+
+</details>
 
 ## States, steps, and behaviors
 

@@ -40,11 +40,21 @@ export function Interleaver({ view = 'pseudo' }: { view?: 'pseudo' | 'pluscal' }
   const flightId = useRef(0)
   const strip = useRef<HTMLOListElement>(null)
   const [scrolled, setScrolled] = useState(false)
+  // Each thread's code lines, so a step's line can be copied onto the state it produces.
+  const lineEls = useRef<Record<string, HTMLElement | null>>({})
+  // A step's line flying onto its new state: `from` is the line, `to` the tag on the card (filled
+  // in once the card is laid out), both in viewport coordinates; `base` is the stage's box.
+  const [tagFly, setTagFly] = useState<{ index: number; from: DOMRect; to?: DOMRect; base?: DOMRect } | null>(null)
+  const scheduleLen = useRef(0)
 
   const states = replay(N, schedule)
+  scheduleLen.current = schedule.length
   const cur = states.at(-1)!
   const done = cur.pc.every((p) => p === 'Done')
   const labels = groups(SPLIT).map((g) => g.label)
+  const source = pluscalSource(SPLIT, true, true)
+  const statement = (label: string) =>
+    source.code.split('\n')[source.labelLine[label]]?.trim().replace(/;$/, '') ?? label
 
   const fly = useCallback(
     (value: number, proc: number, from: HTMLElement | null, to: HTMLElement | null) => {
@@ -64,9 +74,14 @@ export function Interleaver({ view = 'pseudo' }: { view?: 'pseudo' | 'pluscal' }
       if (!stepProc(from, proc)) return
       if (label === 'read') fly(from.counter, proc, counterEl.current, tempEls.current[proc])
       if (label === 'write') fly(from.temp[proc - 1], proc, tempEls.current[proc], counterEl.current)
+      // The executed line (in the thread's list, or in the PlusCal source) flies onto the new state.
+      const lineEl =
+        lineEls.current[`${proc}-${label}`] ??
+        stage.current?.querySelector<HTMLElement>(`.il-spec .tla-line[data-line="${source.labelLine[label] + 1}"]`)
+      if (lineEl && !reduce) setTagFly({ index: scheduleLen.current + 1, from: lineEl.getBoundingClientRect() })
       setSchedule((s) => [...s, proc])
     },
-    [fly],
+    [fly, reduce],
   )
 
   // Play a preset one step at a time.
@@ -88,6 +103,7 @@ export function Interleaver({ view = 'pseudo' }: { view?: 'pseudo' | 'pluscal' }
 
   const reset = () => {
     setPlaying(null)
+    setTagFly(null)
     setSchedule([])
   }
   const play = (s: number[]) => {
@@ -99,11 +115,10 @@ export function Interleaver({ view = 'pseudo' }: { view?: 'pseudo' | 'pluscal' }
   useLayoutEffect(() => {
     const el = strip.current
     if (!el) return
-    el.scrollTo({ left: el.scrollWidth, behavior: reduce ? 'auto' : 'smooth' })
-  }, [schedule.length, reduce])
+    el.scrollTo({ left: el.scrollWidth, behavior: 'auto' })
+  }, [schedule.length])
 
   const origin = stage.current?.getBoundingClientRect()
-  const source = pluscalSource(SPLIT, true, true)
 
   return (
     <Lab
@@ -129,7 +144,9 @@ export function Interleaver({ view = 'pseudo' }: { view?: 'pseudo' | 'pluscal' }
                     const pos = at === 'Done' ? labels.length : labels.indexOf(at)
                     const state = i < pos ? 'is-done' : i === pos ? 'is-next' : ''
                     return (
-                      <li key={l} className={state}>
+                      <li key={l} className={state} ref={(el) => {
+                        lineEls.current[`${p}-${l}`] = el
+                      }}>
                         <span className="il-step-mark" aria-hidden>
                           {i < pos ? '✓' : i === pos ? '▸' : ''}
                         </span>
@@ -208,7 +225,13 @@ export function Interleaver({ view = 'pseudo' }: { view?: 'pseudo' | 'pluscal' }
         )}
 
         <div className="il-controls">
-          <Button onClick={() => setSchedule((s) => s.slice(0, -1))} disabled={!schedule.length || !!playing}>
+          <Button
+            onClick={() => {
+              setTagFly(null)
+              setSchedule((s) => s.slice(0, -1))
+            }}
+            disabled={!schedule.length || !!playing}
+          >
             Undo
           </Button>
           <Button onClick={reset} disabled={!schedule.length && !playing}>
@@ -239,12 +262,23 @@ export function Interleaver({ view = 'pseudo' }: { view?: 'pseudo' | 'pluscal' }
                 prev && JSON.stringify(prev[k]) !== JSON.stringify(s[k]) ? 'is-changed' : ''
               return (
                 <li key={i} className="il-frame">
-                  {label && (
-                    <span className={`il-arrow t${p}`}>
-                      {view === 'pluscal' ? `${label}(${p})` : `T${p}: ${label}`}
-                    </span>
-                  )}
+                  {label && <span className={`il-arrow t${p}`} aria-hidden />}
                   <div className="il-card">
+                    {label ? (
+                      <StepTag
+                        proc={p}
+                        who={view === 'pluscal' ? `${label}(${p})` : `T${p}`}
+                        code={view === 'pluscal' ? statement(label) : PSEUDO[label]}
+                        pending={tagFly?.index === i}
+                        onMeasure={(to) =>
+                          setTagFly((t) =>
+                            t && t.index === i && !t.to ? { ...t, to, base: stage.current!.getBoundingClientRect() } : t,
+                          )
+                        }
+                      />
+                    ) : (
+                      <span className="il-steptag is-start">{view === 'pluscal' ? 'Init' : 'start'}</span>
+                    )}
                     <span className="il-card-name">s{i}</span>
                     <span className={changed('counter')}>counter = {s.counter}</span>
                     <span className={changed('temp')}>temp = ⟨{s.temp.join(', ')}⟩</span>
@@ -274,6 +308,29 @@ export function Interleaver({ view = 'pseudo' }: { view?: 'pseudo' | 'pluscal' }
           )}
         </p>
 
+        {tagFly?.to && tagFly.base && (() => {
+          const i = tagFly.index
+          const p = schedule[i - 1]
+          const label = states[i - 1]?.pc[p - 1]
+          if (!p || !label) return null
+          const { from, to, base } = tagFly
+          return (
+            <motion.span
+              key={`tag-${i}`}
+              className={`il-steptag il-tag-flight t${p}`}
+              style={{ width: to.width }}
+              initial={{ x: from.left - base.left, y: from.top - base.top, opacity: 0.9 }}
+              animate={{ x: to.left - base.left, y: to.top - base.top, opacity: 1 }}
+              transition={{ duration: 0.6, ease: [0.3, 0.7, 0.3, 1] }}
+              onAnimationComplete={() => setTagFly(null)}
+              aria-hidden
+            >
+              <span className="il-steptag-who">{view === 'pluscal' ? `${label}(${p})` : `T${p}`}</span>
+              <code>{view === 'pluscal' ? statement(label) : PSEUDO[label]}</code>
+            </motion.span>
+          )
+        })()}
+
         <AnimatePresence>
           {flights.map((f) =>
             origin ? (
@@ -301,6 +358,36 @@ export function Interleaver({ view = 'pseudo' }: { view?: 'pseudo' | 'pluscal' }
         </AnimatePresence>
       </div>
     </Lab>
+  )
+}
+
+/**
+ * The code line that produced a state, at the top of its card. While its copy is flying in
+ * (`pending`), the tag stays hidden and reports where it sits, after the strip has scrolled.
+ */
+function StepTag({
+  proc,
+  who,
+  code,
+  pending,
+  onMeasure,
+}: {
+  proc: number
+  who: string
+  code: string
+  pending: boolean
+  onMeasure: (to: DOMRect) => void
+}) {
+  const el = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (pending && el.current) onMeasure(el.current.getBoundingClientRect())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending])
+  return (
+    <span ref={el} className={`il-steptag t${proc}`} style={pending ? { visibility: 'hidden' } : undefined}>
+      <span className="il-steptag-who">{who}</span>
+      <code>{code}</code>
+    </span>
   )
 }
 
