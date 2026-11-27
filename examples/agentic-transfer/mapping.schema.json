@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spec-to-code mapping for one build, version 2",
+  "description": "Where each part of the required structure (architecture.md, 'Structure') lives in one build. Paths are relative to variants/<name>/. tools/structure.py checks that each `line` exists and contains its `function`, that the core and the interfaces are one file each, and that the core file does no I/O. A mapping can still be wrong in ways those checks can't see; reading the core next to the spec is the review.",
+  "type": "object",
+  "required": ["variant", "version", "core", "interfaces", "adapters", "variables"],
+  "properties": {
+    "variant": {"type": "string"},
+    "version": {"const": 2},
+    "core": {
+      "description": "One function per spec action, plus project and reset, all in one file.",
+      "type": "object",
+      "required": ["Start", "CheckAndWithdraw", "Deposit", "project", "reset"],
+      "additionalProperties": {"$ref": "#/$defs/place"}
+    },
+    "interfaces": {
+      "description": "Where Store and each Tx method are defined (the interface or trait, not an implementation), all in one file.",
+      "type": "object",
+      "required": ["Store.atomically", "Store.read", "Tx.epoch", "Tx.set_epoch", "Tx.balance", "Tx.set_balance",
+                   "Tx.transfer", "Tx.put_transfer", "Tx.clear", "Tx.append_event", "Tx.events"],
+      "additionalProperties": {"$ref": "#/$defs/place"}
+    },
+    "adapters": {
+      "type": "object",
+      "required": ["stores", "transport", "test_hooks", "service", "gates"],
+      "properties": {
+        "stores": {
+          "description": "One entry per store in variant.json \"stores\": memory, and sqlite or ledger.",
+          "type": "array",
+          "items": {"allOf": [{"$ref": "#/$defs/place"}], "required": ["store"], "properties": {"store": {"type": "string"}}}
+        },
+        "transport": {"$ref": "#/$defs/place"},
+        "test_hooks": {"$ref": "#/$defs/place"},
+        "service": {"$ref": "#/$defs/place"},
+        "gates": {
+          "type": "object",
+          "required": ["withdraw-decision", "after-commit"],
+          "additionalProperties": {"$ref": "#/$defs/place"}
+        }
+      }
+    },
+    "variables": {
+      "type": "object",
+      "required": ["balance", "amount", "ok", "pc"],
+      "additionalProperties": {"type": "string", "description": "where the spec variable is stored, and how a missing transfer reads"}
+    },
+    "fixtures": {
+      "type": "object",
+      "description": "Deliberate bugs, keyed by fixture name. Each marked line must contain the word FIXTURE.",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["file", "line", "what"],
+          "properties": {"file": {"type": "string"}, "line": {"type": "integer", "minimum": 1}, "what": {"type": "string"}}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "place": {
+      "type": "object",
+      "required": ["function", "file", "line"],
+      "properties": {
+        "function": {"type": "string", "description": "the name as written in the code; the line must contain it"},
+        "file": {"type": "string"},
+        "line": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

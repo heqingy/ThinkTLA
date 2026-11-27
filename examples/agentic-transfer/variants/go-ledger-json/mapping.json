@@ -1,0 +1,171 @@
+{
+  "variant": "go-ledger-json",
+  "version": 2,
+  "core": {
+    "Start": {
+      "function": "start",
+      "file": "core.go",
+      "line": 56
+    },
+    "CheckAndWithdraw": {
+      "function": "checkAndWithdraw",
+      "file": "core.go",
+      "line": 65
+    },
+    "Deposit": {
+      "function": "deposit",
+      "file": "core.go",
+      "line": 79
+    },
+    "project": {
+      "function": "project",
+      "file": "core.go",
+      "line": 26
+    },
+    "reset": {
+      "function": "reset",
+      "file": "core.go",
+      "line": 94
+    }
+  },
+  "interfaces": {
+    "Store.atomically": {
+      "function": "Atomically",
+      "file": "store.go",
+      "line": 38
+    },
+    "Store.read": {
+      "function": "Read",
+      "file": "store.go",
+      "line": 39
+    },
+    "Tx.epoch": {
+      "function": "Epoch",
+      "file": "store.go",
+      "line": 23
+    },
+    "Tx.set_epoch": {
+      "function": "SetEpoch",
+      "file": "store.go",
+      "line": 24
+    },
+    "Tx.balance": {
+      "function": "Balance",
+      "file": "store.go",
+      "line": 25
+    },
+    "Tx.set_balance": {
+      "function": "SetBalance",
+      "file": "store.go",
+      "line": 26
+    },
+    "Tx.transfer": {
+      "function": "Transfer",
+      "file": "store.go",
+      "line": 27
+    },
+    "Tx.put_transfer": {
+      "function": "PutTransfer",
+      "file": "store.go",
+      "line": 28
+    },
+    "Tx.clear": {
+      "function": "Clear",
+      "file": "store.go",
+      "line": 29
+    },
+    "Tx.append_event": {
+      "function": "AppendEvent",
+      "file": "store.go",
+      "line": 30
+    },
+    "Tx.events": {
+      "function": "Events",
+      "file": "store.go",
+      "line": 31
+    }
+  },
+  "adapters": {
+    "stores": [
+      {
+        "store": "memory",
+        "function": "MemoryStore",
+        "file": "store.go",
+        "line": 108
+      },
+      {
+        "store": "ledger",
+        "function": "LedgerStore",
+        "file": "ledger.go",
+        "line": 61
+      }
+    ],
+    "transport": {
+      "function": "handler",
+      "file": "main.go",
+      "line": 45
+    },
+    "test_hooks": {
+      "function": "/_test/step",
+      "file": "main.go",
+      "line": 121
+    },
+    "service": {
+      "function": "Service",
+      "file": "service.go",
+      "line": 11
+    },
+    "gates": {
+      "withdraw-decision": {
+        "function": "withdraw-decision",
+        "file": "service.go",
+        "line": 44
+      },
+      "after-commit": {
+        "function": "after-commit",
+        "file": "service.go",
+        "line": 37
+      }
+    }
+  },
+  "variables": {
+    "balance": "the ledger fold: Alice 2, Bob 0, then each debit and credit line, through Tx.Balance",
+    "amount": "the transfer's Row.Amount from its `start` line, 0 if absent",
+    "ok": "Row.Ok: true after an `op=debit` line, false after `refuse` or if absent",
+    "pc": "Row.Phase from the last line for the id: none \u2192 Start, start \u2192 CheckAndWithdraw, debit/refuse \u2192 Deposit, credit/skip \u2192 Done"
+  },
+  "fixtures": {
+    "lock-process": [
+      {
+        "file": "ledger.go",
+        "line": 91,
+        "what": "LedgerStore.lock takes no flock: it excludes only this process"
+      },
+      {
+        "file": "ledger.go",
+        "line": 92,
+        "what": "returns after the process mutex alone"
+      },
+      {
+        "file": "service.go",
+        "line": 14,
+        "what": "flag: in the fixture the withdraw-decision gate sits inside Atomically"
+      },
+      {
+        "file": "service.go",
+        "line": 48,
+        "what": "fixture only: the gate waits after the read and before the commit"
+      },
+      {
+        "file": "service.go",
+        "line": 49,
+        "what": "the withdraw-decision gate call between the read and the write"
+      },
+      {
+        "file": "main.go",
+        "line": 180,
+        "what": "--lock process turns the fixture gate placement on"
+      }
+    ]
+  }
+}

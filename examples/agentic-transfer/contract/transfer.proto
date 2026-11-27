@@ -1,0 +1,35 @@
+// The wire contract for the *-protobuf builds. Same paths as the JSON builds
+// (architecture.md, section 1), with Content-Type: application/x-protobuf.
+// The test interface (/_test/...) stays JSON.
+syntax = "proto3";
+
+package transfer.v1;
+
+// POST /transfers
+message TransferRequest {
+  int32 id = 1;      // 1 or 2
+  int32 amount = 2;  // 1 or 2
+}
+
+message TransferResult {
+  int32 id = 1;
+  int32 amount = 2;
+  bool ok = 3;       // false: refused, Alice had too little
+  string phase = 4;  // "done"
+}
+
+// GET /balances. sint64, because a buggy build can drive a balance below zero.
+message Balances {
+  sint64 alice = 1;
+  sint64 bob = 2;
+}
+
+// GET /invariants, computed from one consistent snapshot.
+message Invariants {
+  bool no_overdrafts = 1;
+  bool conserved_with_in_flight = 2;
+  sint64 alice = 3;
+  sint64 bob = 4;
+  sint64 in_flight = 5;
+  repeated int32 pending = 6;  // ids started and not done, ascending
+}

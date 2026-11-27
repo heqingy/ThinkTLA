@@ -1,0 +1,70 @@
+---
+title: Where to go next
+description: The advanced examples, the chapters still to come, and where to learn more.
+---
+
+# Where to go next
+
+The counter is the smallest example that shows the whole loop: model, properties, check, fix. To
+run it yourself, see [Run it in real TLC](/counter/run-tlc).
+
+## Advanced examples
+
+The [advanced examples](/advanced), next in the menu, apply the same approach to bigger designs.
+They come in two parts.
+
+**TLA+ understanding:** a deep dive into modeling, with more examples.
+
+- [Wire transfer](/advanced/wire-transfer): sets, nondeterministic choice, and a check-then-act
+  race that overdraws an account.
+- [Retries over a lossy network](/advanced/lossy-network): the counter as a service. A network that
+  loses messages, a retry the server counts twice, an idempotency key, and the fairness a "the reply
+  eventually arrives" property needs.
+- [Stuck in a transition](/advanced/stuck-transition): one implicit piece of state, the pending
+  work item, explains why a resource gets stuck and collapses a patched state machine.
+- [Two controllers, one restart](/advanced/split-brain-restart): two proposed fixes for a
+  split-brain race, each written as a small change to the spec so nobody has to argue about what
+  a fix means.
+- [A cache fed by change data capture](/advanced/cdc-cache): a two-phase commit lets a cache get
+  ahead of its database, and TLC shows how values then go backwards.
+- [Cleaning up orphaned machines](/advanced/orphan-cleanup): several services, two views of
+  every resource, and a cleanup job that kills healthy machines after ownership moves.
+- [Challenge: the blue-eyed islanders](/advanced/blue-eyed-islanders): a logic puzzle about
+  knowledge. Formalize it yourself, then check one formalization in TLC.
+
+**TLA+ practice:** agentic development.
+
+- [Agentic development with TLA+](/advanced/agentic-development): the wire transfer's spec as a
+  contract, three agent-written builds, and the checks that show what each build preserves.
+
+## Coming chapters
+
+These are planned but not written yet:
+
+- **Writing TLA+ directly.** The counter without PlusCal: `Init` and `Next` written by hand, with
+  `\A` and `\E`, `UNCHANGED`, `EXCEPT`, records, and sequences, and a short operator cheat sheet.
+  Most published specs look like this.
+- **Refinement.** The idea TLA+ is built on: a detailed spec *implements* an abstract one, and TLC
+  can check that it does, for example that the fixed counter implements a one-step "atomic
+  increment" spec.
+- **Making big models checkable.** Model values, symmetry sets, state constraints, and simulation:
+  the tools that keep a realistic model small enough for TLC.
+
+## Learn more
+
+A suggested order for engineers with a CS background:
+
+1. [Practical TLA+](https://www.amazon.com/Practical-TLA-Planning-Driven-Development/dp/1484238281)
+   by Hillel Wayne, a hands-on introduction through PlusCal.
+2. [learntla.com](https://learntla.com), the free companion. Its
+   [conceptual overview](https://learntla.com/intro/conceptual-overview.html) walks through the
+   wire transfer example.
+3. [Specifying Systems](https://lamport.azurewebsites.net/tla/book.html) by Leslie Lamport, the
+   full language from its creator.
+4. Lamport's [TLA+ video course](https://lamport.azurewebsites.net/video/videos.html).
+
+Also worth reading: [Use of Formal Methods at Amazon Web Services](https://martinklepsch.org/images/formal-methods-amazon.pdf),
+and the [TLA+ home page](https://lamport.azurewebsites.net/tla/tla.html) for downloads and papers.
+The [TLA+ examples repository](https://github.com/tlaplus/Examples) has specs of many real
+algorithms and systems to read and run, and the [TLA+ Google group](https://groups.google.com/g/tlaplus)
+is the place to ask questions.

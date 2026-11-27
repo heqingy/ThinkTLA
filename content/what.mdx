@@ -1,0 +1,159 @@
+---
+title: What is TLA+?
+description: A hands-on introduction to TLA+, built around a three-line concurrent program that loses updates.
+---
+
+import { Cards, Steps } from 'nextra/components'
+import { LostUpdate } from '../components/LostUpdate.tsx'
+import { TestVsCheck } from '../components/TestVsCheck.tsx'
+
+# Find the bug before it is in the code
+
+<LostUpdate />
+
+Every line of `increment` is correct on its own. The bug is in how the two threads' steps can
+interleave: if both read before either writes, one increment disappears. Nothing crashes and
+nothing is logged. The counter is just wrong.
+
+This is called a *lost update*. It's the same bug whether the threads are goroutines, Java threads,
+two service replicas, or two requests updating the same database row.
+
+## Why tests rarely catch it
+
+The usual way to test code like this is to write a test that starts both threads, waits for them,
+and asserts the result, then let CI run it on every change. But a real scheduler almost always lets
+a thread finish all three steps before switching to the other one, so the bad interleaving is rare.
+The test becomes a *flaky test*: it passes almost every time, fails once in a while, and passes
+again when someone hits retry.
+
+A model checker works differently. It doesn't run the program and hope. It starts from the initial
+state and follows every step either thread could take next, breadth first, until it has visited
+every state the design can reach. If a bad state is reachable, it finds it, every time.
+
+The CI runs below are simulated: a scheduler that occasionally switches threads in the middle of
+an increment, tuned so about 2% of runs fail. Real failure rates depend on the hardware, the load,
+and luck, which is exactly the problem. In the graph, each box is a state and each arrow is a step:
+one thread running one action (read, add, or write). The first few states are expanded slowly, zoomed in, so you can see where
+each arrow comes from. **Expand one state** walks through the rest one at a time.
+
+<TestVsCheck />
+
+|  | Testing | Model checking |
+| --- | --- | --- |
+| What it runs | the code, on whichever interleaving the scheduler picks | the design, on every interleaving |
+| What it covers | the runs you happened to get | every reachable state (22 here) |
+| Result | passes almost every time, fails now and then | fails every time |
+| When it fails | an assertion: `counter was 1` | the exact steps that lead to `counter = 1` |
+
+This bug isn't a typo in the code. It's a flaw in the design, and design flaws are what TLA+ is
+built to find.
+
+## What TLA+ is
+
+TLA+ is a language for describing systems at a high level: the state a system keeps, and the steps
+that change it. It's a *formal specification language*, not a programming language. You don't
+deploy a TLA+ spec. You check it.
+
+The key idea: a TLA+ spec describes **every possible behavior** of a system. That means every order
+in which every step could happen, not just the order that happened on your laptop today. A tool
+called TLC, the TLA+ model checker, explores all of those behaviors. If any of them breaks a
+property you care about, TLC shows you the exact sequence of steps that gets there.
+
+TLA+ stands for the Temporal Logic of Actions. It was created by Leslie Lamport, who is also behind
+the Paxos consensus algorithm, Lamport timestamps, and LaTeX. He received the 2013 Turing Award for
+his work on distributed and concurrent systems. Teams at AWS have used TLA+ on S3, DynamoDB, and
+EBS, where it [found subtle design bugs that testing had missed](https://martinklepsch.org/images/formal-methods-amazon.pdf).
+
+## Why bother
+
+A correct system is one whose behavior matches its specification. That's it.
+
+That doesn't mean it never fails. A correct system can have outages, page oncall, restart, fail
+over, and degrade. What matters is that it does what the design said it would do.
+
+Unexpected behavior has three sources:
+
+1. The desired behavior was never specified.
+2. The design missed a critical piece.
+3. The implementation doesn't match the design.
+
+Tests, code review, and type checkers mostly catch the third kind. TLA+ goes after the first two.
+It makes you write down what the design is supposed to do, precisely enough that a computer can
+check whether it does.
+
+A precise spec helps with the third kind too. With frontier language models, an agent can review an
+implementation against the spec and flag places where the code seems to do something the spec
+doesn't allow. That is much easier than reviewing against a design written in prose, because the
+spec says exactly what each step may do. The review still has to map code operations to spec
+actions, including which operations are atomic, and it is still fallible code review, not a proof
+that the code matches the spec.
+
+> A code bug is when the code doesn't match our design. […] But what about design flaws? When it
+> comes to bugs in our designs, we're just taught to "think about it really hard."
+>
+> — Hillel Wayne, [learntla.com](https://learntla.com)
+
+## How it works
+
+Using TLA+ comes down to four steps.
+
+<Steps>
+
+### Specify the system
+
+Write down the state and the steps that change it. This tutorial uses **PlusCal**, a friendlier,
+pseudocode-like syntax that compiles to TLA+.
+
+### Define correctness
+
+Write the properties every behavior must satisfy.
+
+### Run the TLC model checker
+
+TLC starts from the initial state and explores every state the spec can reach.
+
+### Find and fix errors
+
+When a property fails, TLC hands you a counterexample: the exact steps that lead to the failure.
+You fix the design and check again.
+
+</Steps>
+
+The leverage is in the last step. TLC doesn't just say *something is wrong*. It shows you how.
+
+## What TLA+ can and can't do
+
+TLA+ is good at:
+
+- modeling concurrent and distributed systems, and anything built around state machines
+- stating precise, unambiguous properties, both safety ("nothing bad happens") and liveness
+  ("something good eventually happens")
+- checking those properties exhaustively with TLC, or proving them with the TLA+ proof system
+- describing a design at a high level first, then refining it step by step
+
+TLA+ doesn't:
+
+- generate code. A spec is a design, not an implementation.
+- analyze performance, latency, or resource use. It checks correctness, not speed.
+- check that your code matches the spec. Keeping them in step takes review discipline, and runtime
+  checks that sample real states and alert when a property is violated.
+
+Two practical notes. The learning curve is real, but at Amazon, engineers from entry level to
+principal got useful results within two to three weeks. And state spaces grow fast, so the skill
+is choosing a model that is small but still interesting.
+
+## This tutorial
+
+We'll take the counter from the top of this page through all four steps. Everything runs in your
+browser. The widgets use a small model checker that does the same breadth-first search as TLC, on
+the same spec, and finds the same number of states.
+
+<Cards num={2}>
+  <Cards.Card title="1. Model the system" href="/counter/model" />
+  <Cards.Card title="2. Write it in PlusCal" href="/counter/pluscal" />
+  <Cards.Card title="3. Define correctness" href="/counter/property" />
+  <Cards.Card title="4. Run the model checker" href="/counter/check" />
+  <Cards.Card title="5. Fix the design" href="/counter/fix" />
+  <Cards.Card title="6. Run it in real TLC" href="/counter/run-tlc" />
+  <Cards.Card title="Addendum: leads-to and fairness" href="/counter/fairness" />
+</Cards>

@@ -1,0 +1,134 @@
+---
+title: Why TLA+?
+description: Natural language is ambiguous, code is not, and more and more code starts as words. Spec-driven development puts a precise, checkable layer in between.
+---
+
+import { Cards } from 'nextra/components'
+import { Code } from '../components/Code.tsx'
+import { MOST_VEXING_PARSE } from '../lib/sources.ts'
+import { ConsistencyTimeline } from '../components/ConsistencyTimeline.tsx'
+import { SddDiagram } from '../components/SddDiagram.tsx'
+import { Watermelon } from '../components/Watermelon.tsx'
+
+# Say exactly what you mean
+
+<div className="skip-link">
+  Here for the hands-on part? [Skip to the interactive example](/what).
+</div>
+
+My wife asked me to go to the market and buy one watermelon, and if I saw someone selling apples,
+to buy two. I came home with two watermelons.
+
+It's a joke because the sentence really does have two readings, and both are grammatical. People
+settle that kind of ambiguity with context and common sense, and sometimes they settle it wrong.
+
+<Watermelon />
+
+## Code can't be ambiguous
+
+Write the two readings down as code and they become two different programs. A programming
+language gives each program exactly one meaning, so you can't write one and mean the other. The
+ambiguity is forced out the moment you translate.
+
+<details className="aside">
+<summary>**C++ is the famous exception** (C shares the first half). Open for the details.</summary>
+
+  A program with *undefined behavior* has no meaning at all, and the compiler is allowed to assume
+  it never happens:
+
+  <Code code={`// Signed overflow is undefined, so the optimizer may assume
+// it can't happen and compile this to "return false".
+bool will_overflow(int x) { return x + 1 < x; }`} />
+
+  C++ even has its own watermelon, the *most vexing parse* (Scott Meyers' name for it). The last
+  line below reads like a variable built from a temporary `Timer`. But C++ treats anything that can
+  be read as a declaration as one, so it declares a function instead:
+
+  <Code code={MOST_VEXING_PARSE} />
+
+  Calling `time_keeper.get_time()` then fails to compile. Writing `TimeKeeper time_keeper{Timer{}};`
+  says which reading you mean.
+
+  And parsing C++ is literally undecidable: whether `x * y;` multiplies two values or declares a
+  pointer depends on whether `x` names a type, which templates can make arbitrarily hard to work
+  out.
+
+  Further reading: the [most vexing parse](https://en.wikipedia.org/wiki/Most_vexing_parse),
+  John Regehr's [Guide to Undefined Behavior in C and C++](https://blog.regehr.org/archives/213),
+  the LLVM blog's [What Every C Programmer Should Know About Undefined Behavior](https://blog.llvm.org/2011/05/what-every-c-programmer-should-know.html),
+  and Josh Haberman's [Parsing C++ is literally undecidable](https://blog.reverberate.org/2013/08/parsing-c-is-literally-undecidable.html).
+</details>
+
+## More and more code starts as words
+
+Requirements, design docs, tickets, review comments, and now prompts to coding assistants: more and
+more code begins as natural language and gets translated, by a person or a model. The translation
+is where meaning slips. In systems work, it slips on the words that matter most.
+
+### “Consistent”
+
+Here's a common kind of design-review argument, simplified. A service puts a cache in front of its
+database. A reviewer objects: after a write, two reads can return different values if one is served
+by the cache and the other by the database, so the cache breaks consistency. The author answers
+that the requirement is read-after-write consistency, and that the database on its own doesn't
+promise what the reviewer is describing either.
+
+Step through a single database, with no cache at all:
+
+<ConsistencyTimeline />
+
+Both engineers were right about the property each had in mind. They were arguing because one word
+named three different properties. Once each property is written down precisely, there's nothing
+left to argue about: you decide which one the system needs, and you check that one.
+
+### “Isolation level”
+
+Database isolation levels have the same problem at a larger scale. The SQL standard defines them by
+the anomalies they rule out, and those definitions turned out to be ambiguous
+([Berenson et al., 1995](https://arxiv.org/abs/cs/0701157)). The names stuck anyway, and today the
+same name promises different things in different databases. Snapshot isolation is sold as
+`REPEATABLE READ` in PostgreSQL and as `SERIALIZABLE` in Oracle, and it allows this:
+
+| Step | Alice’s transaction | Bob’s transaction |
+| ---: | --- | --- |
+| 1 | Two doctors are on call, so I can go off call. | Two doctors are on call, so I can go off call. |
+| 2 | Take Alice off call. | Take Bob off call. |
+| 3 | Commit. ✓ | Commit. ✓ |
+
+Each transaction kept the rule "at least one doctor is on call" on its own snapshot. Together they
+broke it, and nobody is on call. A truly serializable database would abort one of them. The
+[Hermitage](https://github.com/ept/hermitage) project tests what each database's isolation levels
+actually allow, and [Jepsen](https://jepsen.io/consistency) maps the consistency models these
+names stand for.
+
+## Put a precise layer in between
+
+We have to be precise about what we mean, and natural language can't carry that precision on its
+own. The way through is an intermediate layer of abstraction between the words and the code: a
+specification that holds only the state that matters, the interface between components, and the
+properties every allowed state and behavior must satisfy. Everything else starts from there.
+
+<SddDiagram />
+
+That's spec-driven development:
+
+1. **Write the spec.** Keep only the state that crosses component boundaries and the steps that
+   change it.
+2. **State the properties.** Invariants say which states are allowed. Temporal properties say what
+   must eventually happen.
+3. **Check the spec.** The model checker explores every behavior of the design, not the few a test
+   happens to hit.
+4. **Implement, and check the implementation against the spec.** For example, record traces from
+   tests or production and validate them against the spec
+   ([Cirstea et al., 2024](https://arxiv.org/abs/2404.16075); MongoDB's
+   [eXtreme Modelling in Practice](https://arxiv.org/abs/2006.00915)), or assert the spec's
+   invariants at runtime and alert when one breaks.
+
+TLA+ is a language for that middle layer. It's precise enough for a computer to check, small enough
+for a person to read, and abstract enough to describe the design rather than one implementation of
+it. The rest of this tutorial shows how it works, starting with a program three lines long.
+
+<Cards num={2}>
+  <Cards.Card title="What is TLA+?" href="/what" />
+  <Cards.Card title="Example: a shared counter" href="/counter/model" />
+</Cards>

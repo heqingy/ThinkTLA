@@ -1,0 +1,717 @@
+/* A cache fed by change data capture: CdcCacheLanes and CdcCacheGraph. Colors come from the shared tokens. */
+
+.cc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+/* Lanes: the diagram on the left, the explanation and verdicts on the right. */
+
+.cc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+
+.cc-diagram {
+  min-width: 0;
+}
+
+.cc-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.cc-lane-name {
+  fill: var(--ink-2);
+  font-size: 15px;
+  font-weight: 600;
+  text-anchor: middle;
+  font-family: var(--x-font-sans);
+}
+
+.cc-life {
+  stroke: var(--line-2);
+  stroke-dasharray: 3 4;
+  stroke-width: 1;
+}
+
+.cc-write rect {
+  fill: var(--tc-soft, var(--panel-2));
+  stroke: var(--tc, var(--ink-3));
+  stroke-width: 1.4;
+}
+
+.cc-write text,
+.cc-entry text {
+  fill: var(--tc, var(--ink));
+  font-size: 15px;
+  font-weight: 600;
+  text-anchor: middle;
+  font-family: var(--x-font-sans);
+}
+
+.cc-write.is-done rect {
+  fill: var(--panel-2);
+  stroke: var(--line-2);
+  stroke-dasharray: 3 3;
+}
+
+.cc-write.is-done text {
+  fill: var(--ink-3);
+}
+
+.cc-entry rect {
+  fill: var(--tc-soft, var(--panel-2));
+  stroke: var(--tc, var(--ink));
+  stroke-width: 1.4;
+}
+
+.cc-tag {
+  font-size: 11.5px;
+  fill: var(--ink-3) !important;
+  font-weight: 500 !important;
+}
+
+.cc-box rect {
+  fill: var(--panel);
+  stroke: var(--line-2);
+  stroke-width: 1.6;
+  transition: stroke 0.25s ease, fill 0.25s ease;
+}
+
+.cc-box.is-table rect {
+  stroke: var(--t2);
+}
+
+.cc-box.is-cache rect {
+  stroke: var(--t3);
+}
+
+.cc-box.is-ahead rect,
+.cc-box.is-back rect {
+  stroke: var(--bad);
+  fill: var(--bad-soft);
+}
+
+.cc-box-value {
+  fill: var(--ink);
+  font-size: 24px;
+  font-weight: 700;
+  text-anchor: middle;
+  font-family: var(--x-font-sans);
+}
+
+.cc-box-sub {
+  fill: var(--ink-3);
+  font-size: 12.5px;
+  text-anchor: middle;
+  font-family: var(--x-font-sans);
+}
+
+.cc-note {
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+  font-family: var(--x-font-sans);
+}
+
+.cc-note.is-bad {
+  fill: var(--bad);
+}
+
+.cc-chip rect {
+  fill: var(--tc-soft);
+  stroke: var(--tc);
+  stroke-width: 1.4;
+}
+
+.cc-chip text {
+  fill: var(--tc);
+  font-size: 15px;
+  font-weight: 700;
+  text-anchor: middle;
+  font-family: var(--x-font-sans);
+}
+
+.cc-chip-writer {
+  --tc: var(--t1);
+  --tc-soft: var(--t1-soft);
+}
+
+.cc-chip-engine {
+  --tc: var(--t2);
+  --tc-soft: var(--t2-soft);
+}
+
+.cc-chip-cdc {
+  --tc: var(--t3);
+  --tc-soft: var(--t3-soft);
+}
+
+.cc-chip-poller {
+  --tc: var(--t4);
+  --tc-soft: var(--t4-soft);
+}
+
+.cc-state {
+  fill: var(--ink-2);
+  font-size: 13px;
+  font-family: var(--x-font-mono);
+}
+
+.cc-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.cc-caption {
+  margin: 0;
+  min-height: 5.2em;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.cc-step {
+  display: inline-block;
+  margin-right: 0.3rem;
+  color: var(--ink-3);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cc-verdicts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cc-verdicts li {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.55rem 0.75rem;
+  background: var(--panel-2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.cc-verdicts li.is-bad {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.cc-verdict-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.cc-mark {
+  font-weight: 700;
+  color: var(--good);
+  white-space: nowrap;
+}
+
+.cc-verdicts li.is-bad .cc-mark {
+  color: var(--bad);
+}
+
+.cc-verdict-def {
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.cc-foot {
+  margin: 0.8rem 0 0;
+  color: var(--ink-3);
+  font-size: 0.8rem;
+}
+
+/* State graph */
+
+.cc-graph-frame {
+  min-width: 0;
+}
+
+.cc-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.7rem;
+  margin: 0 0 0.5rem;
+  font-family: var(--x-font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.cc-key .t1 {
+  color: var(--t1);
+}
+
+.cc-selected {
+  margin: 0.6rem 0 0;
+  min-height: 1.4em;
+  color: var(--ink-2);
+  font-family: var(--x-font-mono);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+
+.cc-verdict {
+  margin: 0.6rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  line-height: 1.45;
+}
+
+.cc-verdict.is-ok {
+  border-color: var(--good);
+  background: var(--good-soft);
+  color: var(--ink);
+}
+
+.cc-verdict.is-bad {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .cc-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .cc-controls {
+    gap: 0.5rem;
+  }
+}
+
+/* State graph: edges, states, and the focus ring for keyboard use */
+
+.cc-g-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  border-radius: var(--radius);
+}
+
+.cc-g-svg:focus-visible {
+  outline: 2px solid var(--t1);
+  outline-offset: 4px;
+}
+
+.cc-g-edge path {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 1.3;
+}
+
+.cc-g-edge polygon {
+  fill: var(--ink-3);
+}
+
+.cc-g-edge.is-trace path {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.cc-g-edge.is-trace polygon {
+  fill: var(--ink);
+}
+
+.cc-g-edge.is-back path {
+  stroke: var(--bad);
+  stroke-width: 2.6;
+}
+
+.cc-g-edge.is-back polygon {
+  fill: var(--bad);
+}
+
+.cc-g-node {
+  cursor: pointer;
+}
+
+.cc-g-node rect {
+  fill: var(--panel);
+  stroke: var(--line-2);
+  stroke-width: 1.4;
+}
+
+.cc-g-node.is-bad rect {
+  fill: var(--bad-soft);
+  stroke: var(--bad);
+}
+
+.cc-g-node.is-sel rect {
+  stroke: var(--t1);
+  stroke-width: 2.6;
+}
+
+.cc-g-val {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+  font-family: var(--x-font-mono);
+}
+
+.cc-g-val.t1 {
+  fill: var(--t1);
+}
+
+.cc-g-dot {
+  cursor: pointer;
+}
+
+.cc-g-dot circle {
+  fill: var(--ink-3);
+}
+
+.cc-g-dot.is-bad circle {
+  fill: var(--bad);
+}
+
+.cc-g-dot.is-sel circle {
+  fill: var(--t1);
+}
+
+/* ---------- One TLC run, replayed (CdcCacheRun). Prefix: cr- ---------- */
+
+.cr-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.7rem;
+}
+
+.cr-cmd {
+  font-family: var(--x-font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.cr-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-size: 0.86rem;
+  color: var(--ink-2);
+}
+
+/* One block per level of the breadth-first search. */
+.cr-levels {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.cr-levels span {
+  width: 14px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--line-2);
+  transition: background 0.2s ease;
+}
+
+.cr-levels span.is-on {
+  background: var(--ink-3);
+}
+
+.cr-search.is-done .cr-levels span.is-on {
+  background: var(--good);
+}
+
+.cr:has(.cr-verdict.is-bad) .cr-search.is-done .cr-levels span.is-on:last-child {
+  background: var(--bad);
+}
+
+.cr-verdict {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0.7rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.cr-verdict.is-bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.cr-verdict.is-ok {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.cr-verdict code {
+  font-family: var(--x-font-mono);
+  font-size: 0.9em;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.cr-trace {
+  margin-top: 0.6rem;
+}
+
+.cr-trace-head {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+  color: var(--ink-3);
+}
+
+.cr-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cr-row {
+  display: grid;
+  /* Fixed value columns, so every row (each its own grid) lines up with the header. */
+  grid-template-columns: 2.4rem minmax(0, 1fr) repeat(var(--cr-cols), 4.6rem);
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+  padding: 0.2rem 0.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.86rem;
+  margin: 0 !important;
+  /* Prose list items are capped at a reading width; a trace row spans the widget. */
+  max-width: none;
+}
+
+.cr-vals {
+  display: contents;
+}
+
+.cr-row.is-head {
+  border-top: 0;
+  padding-top: 0;
+  padding-bottom: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.cr-row.is-head .cr-v {
+  background: none;
+}
+
+.cr-row.is-bad {
+  background: color-mix(in srgb, var(--bad-soft) 55%, transparent);
+  border-radius: 6px;
+}
+
+.cr-n {
+  font-family: var(--x-font-mono);
+  color: var(--ink-3);
+}
+
+.cr-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.45rem;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.cr-who {
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--tc, var(--line-2));
+  background: var(--tc-soft, var(--panel-2));
+  color: var(--tc, var(--ink-2));
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35rem;
+  white-space: nowrap;
+}
+
+.cr-who code {
+  font-family: var(--x-font-mono);
+  font-size: 0.95em;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.cr-desc {
+  color: var(--ink-2);
+}
+
+.cr-v {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05rem;
+  min-height: 1.7rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.cr-v code {
+  font-family: var(--x-font-mono);
+  font-size: 0.86rem;
+  background: none;
+  padding: 0;
+  color: var(--ink);
+}
+
+.cr-v.is-changed {
+  background: var(--tc-soft, var(--panel-2));
+}
+
+.cr-v.is-changed code {
+  color: var(--tc, var(--ink));
+  font-weight: 700;
+}
+
+.cr-v.is-wrong {
+  background: var(--bad-soft);
+  box-shadow: inset 0 0 0 1.5px var(--bad);
+}
+
+.cr-v.is-wrong code {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.cr-why {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--bad);
+  white-space: nowrap;
+}
+
+/* The variable's name next to each value: only where the header row isn't beside it. */
+.cr-k {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cr-v.is-changed {
+    animation: cr-flash 0.9s ease-out;
+  }
+}
+
+@keyframes cr-flash {
+  from {
+    box-shadow: inset 0 0 0 2px var(--tc, var(--ink-3));
+  }
+}
+
+.cr-explain {
+  margin: 0.7rem 0 0;
+  font-size: 0.9rem;
+  color: var(--bad);
+}
+
+.cr-counts {
+  margin: 0.5rem 0 0;
+  font-family: var(--x-font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+details.cr-raw {
+  margin-top: 0.8rem;
+}
+
+details.cr-raw > summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+details.cr-raw > summary:focus-visible {
+  outline: 2px solid hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+details.cr-raw .tla-code {
+  margin-top: 0.5rem;
+}
+
+/* The short form inside "Run it in real TLC". */
+.cr-compact {
+  margin: 0.6rem 0 0.9rem;
+}
+
+.cr-compact .cr-verdict {
+  margin-top: 0;
+}
+
+.cr-compact-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.86rem;
+}
+
+@media (max-width: 640px) {
+  .cr-row {
+    grid-template-columns: 1.8rem minmax(0, 1fr);
+  }
+
+  .cr-row.is-head {
+    display: none;
+  }
+
+  .cr-vals {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .cr-v {
+    flex-direction: row;
+    gap: 0.35rem;
+    min-height: 0;
+    padding: 0.1rem 0.4rem;
+    background: var(--panel-2);
+  }
+
+  .cr-k {
+    display: inline;
+    font-size: 0.72rem;
+    color: var(--ink-3);
+  }
+}

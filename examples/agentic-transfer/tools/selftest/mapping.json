@@ -1,0 +1,40 @@
+{
+  "variant": "selftest",
+  "version": 2,
+  "core": {
+    "Start": {"function": "start", "file": "../fake_core.py", "line": 53},
+    "CheckAndWithdraw": {"function": "check_and_withdraw", "file": "../fake_core.py", "line": 60},
+    "Deposit": {"function": "deposit", "file": "../fake_core.py", "line": 73},
+    "project": {"function": "project", "file": "../fake_core.py", "line": 25},
+    "reset": {"function": "reset", "file": "../fake_core.py", "line": 84}
+  },
+  "interfaces": {
+    "Store.atomically": {"function": "atomically", "file": "../fake_store.py", "line": 36},
+    "Store.read": {"function": "read", "file": "../fake_store.py", "line": 37},
+    "Tx.epoch": {"function": "epoch", "file": "../fake_store.py", "line": 24},
+    "Tx.set_epoch": {"function": "set_epoch", "file": "../fake_store.py", "line": 25},
+    "Tx.balance": {"function": "balance", "file": "../fake_store.py", "line": 26},
+    "Tx.set_balance": {"function": "set_balance", "file": "../fake_store.py", "line": 27},
+    "Tx.transfer": {"function": "transfer", "file": "../fake_store.py", "line": 28},
+    "Tx.put_transfer": {"function": "put_transfer", "file": "../fake_store.py", "line": 29},
+    "Tx.clear": {"function": "clear", "file": "../fake_store.py", "line": 30},
+    "Tx.append_event": {"function": "append_event", "file": "../fake_store.py", "line": 31},
+    "Tx.events": {"function": "events", "file": "../fake_store.py", "line": 32}
+  },
+  "adapters": {
+    "stores": [{"store": "memory", "function": "MemoryStore", "file": "../fake_store.py", "line": 84}],
+    "transport": {"function": "make_handler", "file": "../fake_server.py", "line": 179},
+    "test_hooks": {"function": "/_test/step", "file": "../fake_server.py", "line": 250},
+    "service": {"function": "Service", "file": "../fake_server.py", "line": 46},
+    "gates": {"withdraw-decision": {"function": "withdraw-decision", "file": "../fake_server.py", "line": 107}, "after-commit": {"function": "after-commit", "file": "../fake_server.py", "line": 74}}
+  },
+  "variables": {
+    "balance": "MemoryStore balance, through Tx.balance",
+    "amount": "the transfer's Row.amount, 0 if absent",
+    "ok": "the transfer's Row.ok, false if absent",
+    "pc": "the transfer's Row.phase: absent → Start, started → CheckAndWithdraw, checked → Deposit, done → Done"
+  },
+  "fixtures": {
+    "read-then-debit": [{"file": "../fake_core.py", "line": 100, "what": "Check stores the decision without withdrawing"}, {"file": "../fake_core.py", "line": 111, "what": "Withdraw debits with no guard on the balance"}, {"file": "../fake_server.py", "line": 95, "what": "the service runs them as two atomic steps"}]
+  }
+}

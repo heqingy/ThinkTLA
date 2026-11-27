@@ -1,0 +1,84 @@
+---
+title: "Addendum: leads-to and fairness"
+description: Leads-to says "whenever this, eventually that", and fairness decides whether a process may stop forever, which the counter's temporal property quietly relies on.
+---
+
+import { Code } from '../../components/Code.tsx'
+import { FairnessLab } from '../../components/FairnessLab.tsx'
+import { Formula } from '../../components/Formula.tsx'
+import { EVERY_THREAD_FINISHES } from '../../lib/sources.ts'
+
+# Addendum: leads-to and fairness
+
+The counter's invariant needs neither of these ideas. Its temporal property does rely on fairness:
+the `fair+` in the spec is what rules out a thread that stops forever. You can follow the counter
+without the details, but you'll need both ideas as soon as a spec has requests that must be answered,
+or processes that might never get scheduled. The advanced examples use them throughout.
+
+## Leads-to: whenever this, eventually that
+
+Most liveness requirements have the shape "whenever P happens, Q eventually follows": every request
+is eventually answered, every lock taken is eventually released. TLA+ has an operator for it, *leads
+to*:
+
+<Formula tex="P \leadsto Q \;\triangleq\; \Box(P \Rightarrow \Diamond Q)" ascii="P ~> Q">
+  Whenever P is true, Q is true then or later.
+</Formula>
+
+For the counter, "every thread that starts eventually finishes":
+
+<Code code={EVERY_THREAD_FINISHES} />
+
+With `fair+` it holds: TLC checks all 22 states and finds no error. Remove `fair+` and it fails.
+The counterexample runs thread 2 to the end, lets thread 1 read and add, and then nothing ever
+happens again. Thread 1 started and never finished. Whether a behavior like that counts is the
+question the next section answers.
+
+## Fairness: which behaviors count
+
+In [Define correctness](/counter/property#when-the-two-definitions-disagree), a thread that stops
+for good made the invariant and the temporal property disagree. A TLA+ spec says what *may* happen,
+and doing nothing is always allowed: at any point, a behavior may stutter forever. That's a feature.
+It's how TLA+ models crashes, stalls, and a scheduler that never gets around to a thread. It also
+means an "eventually" property can fail for a boring reason: nothing ran.
+
+*Fairness* says which steps can't be put off forever. To see what it does, here's a smaller example:
+two threads that each set their own flag, `has_run[1]` and `has_run[2]`. The property is that both
+flags eventually get set. Try every combination of spec and fairness:
+
+<FairnessLab />
+
+Here's what TLC reports for each one:
+
+| | no fairness | `fair` | `fair+` |
+| --- | --- | --- | --- |
+| Each thread sets its flag | ✗ a thread never runs | ✓ | ✓ |
+| Thread 1 keeps taking a lock | ✗ a thread never runs | ✗ Thread 2 starves | ✓ |
+
+The first spec shows why fairness exists. The second shows why there are two kinds.
+
+<details>
+<summary>Going deeper: how `fair` and `fair+` differ</summary>
+
+Both say a step can't be ignored forever. They differ in which steps they cover:
+
+| | `fair` (weak fairness) | `fair+` (strong fairness) |
+| --- | --- | --- |
+| Promise | A step that **stays enabled** is eventually taken. | A step that is **enabled again and again** is eventually taken. |
+| In TLA+ | `WF_vars(A)`: $\Diamond\Box\,\text{ENABLED}\,A \Rightarrow \Box\Diamond A$ | `SF_vars(A)`: $\Box\Diamond\,\text{ENABLED}\,A \Rightarrow \Box\Diamond A$ |
+| Rules out | a thread that is always ready but never scheduled | a thread that keeps finding the lock free and keeps losing it |
+| In real systems | a scheduler that eventually runs every runnable thread | a fair lock or queue that eventually serves every waiter |
+
+In the lock example, Thread 2's `set` step needs `lock = 0`, and Thread 1 can take the lock back
+right after releasing it. So Thread 2's step is enabled, disabled, enabled again, forever, but never
+*continuously*. Weak fairness doesn't cover that, so Thread 2 can starve. Strong fairness does.
+
+Which should you use? Start with `fair`. It's the weaker assumption, so a property that holds under
+`fair` holds on any scheduler that eventually runs ready threads. Use `fair+` only when the real
+system provides that stronger guarantee, such as a fair (FIFO) lock. Otherwise you may be assuming
+away a real starvation bug.
+
+The counter spec uses `fair+`, but plain `fair` is enough for it: like the simple flags, its steps
+never get disabled once they're possible. TLC gives the same results either way.
+
+</details>

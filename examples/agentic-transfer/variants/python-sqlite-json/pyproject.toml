@@ -1,0 +1,6 @@
+[project]
+name = "python-sqlite-json"
+version = "0.1.0"
+description = "Wire transfers from Alice to Bob (architecture.md): Python 3.12, SQLite, JSON. Standard library only."
+requires-python = ">=3.12"
+dependencies = []

@@ -1,0 +1,183 @@
+/* Diff view for the fixes (components/SpecDiff.tsx). Prefix: dif-
+   Styled like a code-review diff: removed rows red, added rows green, edge to
+   edge, with a stronger-tinted gutter for the sign and a darker mark on the
+   changed words. Unchanged rows keep the normal code background. */
+
+.dif {
+  --dif-del-row: var(--bad-soft);
+  --dif-del-gutter: color-mix(in srgb, var(--bad) 20%, var(--bad-soft));
+  --dif-del-word: color-mix(in srgb, var(--bad) 26%, transparent);
+  --dif-add-row: var(--good-soft);
+  --dif-add-gutter: color-mix(in srgb, var(--good) 22%, var(--good-soft));
+  --dif-add-word: color-mix(in srgb, var(--good) 28%, transparent);
+  margin: 1.25rem 0;
+}
+
+.dif .tla-code {
+  margin: 0;
+}
+
+/* Inside a widget: no outer margin, the widget spaces it. */
+.dif.is-compact {
+  margin: 0;
+}
+
+.dif-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.9rem;
+}
+
+.dif-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.9rem;
+  margin-bottom: 0.45rem;
+}
+
+.dif-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.dif-pick select {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+.dif-pick select:focus-visible {
+  outline: 2px solid hsl(var(--nextra-primary-hue, 232) var(--nextra-primary-saturation, 52%) var(--nextra-primary-lightness, 42%));
+  outline-offset: 1px;
+}
+
+.dif-title {
+  font-family: var(--x-font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.dif-stat {
+  margin-left: auto;
+  font-family: var(--x-font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dif-stat-del {
+  color: var(--bad);
+}
+
+.dif-stat-add {
+  color: var(--good);
+}
+
+/* Rows run edge to edge, so the block has no side padding. */
+.dif-code pre {
+  padding: 0.4rem 0;
+}
+
+.dif-line {
+  align-items: stretch;
+  text-decoration: none;
+  color: inherit;
+}
+
+.dif-sign {
+  flex: none;
+  width: 1.9rem;
+  text-align: center;
+  color: var(--ink-3);
+  user-select: none;
+}
+
+.dif-line .tla-src {
+  padding-left: 0.35rem;
+}
+
+.dif-line.is-del {
+  background: var(--dif-del-row);
+}
+
+.dif-line.is-del .dif-sign {
+  background: var(--dif-del-gutter);
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.dif-line.is-add {
+  background: var(--dif-add-row);
+}
+
+.dif-line.is-add .dif-sign {
+  background: var(--dif-add-gutter);
+  color: var(--good);
+  font-weight: 700;
+}
+
+.dif-line.is-plain .dif-sign {
+  width: 0.65rem;
+}
+
+.dif-word {
+  border-radius: 3px;
+  color: inherit;
+}
+
+.is-del .dif-word {
+  background: var(--dif-del-word);
+}
+
+.is-add .dif-word {
+  background: var(--dif-add-word);
+}
+
+/* A run of unchanged lines, folded. Click to show it. */
+.dif-fold {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0.15rem 0;
+  padding: 0.1rem 1rem 0.1rem 0;
+  border: 0;
+  border-block: 1px dashed var(--line-2);
+  background: color-mix(in srgb, var(--t4) 6%, var(--panel-2));
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dif-fold:hover {
+  background: color-mix(in srgb, var(--t4) 12%, var(--panel-2));
+  color: var(--ink);
+}
+
+.dif-fold:focus-visible {
+  outline: 2px solid hsl(var(--nextra-primary-hue, 232) var(--nextra-primary-saturation, 52%) var(--nextra-primary-lightness, 42%));
+  outline-offset: -2px;
+}
+
+.dif-fold .dif-sign {
+  color: var(--ink-3);
+}
+
+/* Inline code in a caption: the code-block rule (.tla-code code) would make it a block. */
+.dif-code figcaption code {
+  display: inline;
+  min-width: 0;
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+  background: var(--panel);
+  font-size: 0.88em;
+}

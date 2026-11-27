@@ -1,0 +1,48 @@
+---
+title: Acknowledgements
+description: How I learned TLA+, and how this tutorial was made.
+---
+
+# Acknowledgements
+
+## How I learned TLA+
+
+I came to TLA+ trying to fix a fundamental problem: the race conditions we kept hitting in our
+distributed system for cloud resource management at Databricks. Over the years, many people had
+tried to fix them, one patch at a time, and they kept coming back. Then I read Amazon's paper on
+[how AWS uses formal methods](https://www.amazon.science/publications/how-amazon-web-services-uses-formal-methods),
+and decided to try TLA+.
+
+I started with Leslie Lamport's
+[*Specifying Systems*](https://lamport.azurewebsites.net/tla/book.html), and gave up on that first
+attempt. A few years after graduating, I was no longer at home with the math notation, and the
+book's hardware-level examples felt far from the systems I build. The learning curve was too steep
+for me at the time.
+
+What got me unstuck was Hillel Wayne's
+[*Practical TLA+*](https://www.amazon.com/Practical-TLA-Planning-Driven-Development/dp/1484238281).
+It gave me the high-level idea first, and with that I could go back to *Specifying Systems* and
+understand what it was teaching. I then used TLA+ to redesign the core of that system. In the end,
+the problem was fully resolved: no more race conditions in production.
+
+Thank you to Leslie Lamport for TLA+, and to Hillel Wayne for making it approachable. If this
+tutorial helped you, his book and [learntla.com](https://learntla.com) are a good next step. The
+wire transfer chapter follows the example in his
+[conceptual overview](https://learntla.com/intro/conceptual-overview.html).
+
+## How this tutorial was made
+
+This guide started as internal presentations and tutorials I wrote. I removed the internal details
+and turned the examples into general ones, so you don't need any Databricks context to understand
+them.
+
+I built it with [Omnigent](https://www.databricks.com/blog/introducing-omnigent-meta-harness-combine-control-and-share-your-agents) and the
+[Databricks Unity Gateway](https://www.databricks.com/product/artificial-intelligence/unity-gateway), using an experimental budget
+of frontier-model tokens. Three models worked on it, Claude Fable, GPT-6 Astra, and Claude Opus,
+and they cross-validated each other's work: one model's chapters and specs were reviewed by another, and disagreements were
+argued out until they converged. Every number in the text was checked against TLC, and the result
+had a final manual review.
+
+Other public sources are linked where they're used.
+
+<div className="signature">— Heqing Ya</div>

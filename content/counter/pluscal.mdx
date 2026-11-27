@@ -1,0 +1,91 @@
+---
+title: Write it in PlusCal
+description: The counter as a PlusCal algorithm. Labels are atomic steps, and pc is the program counter.
+---
+
+import { Code } from '../../components/Code.tsx'
+import { CodeTour, Stop } from '../../components/CodeTour.tsx'
+import { Interleaver } from '../../components/Interleaver.tsx'
+import { COUNTER, TRANSLATION } from '../../lib/sources.ts'
+
+# Write it in PlusCal
+
+PlusCal is a small algorithm language that reads like pseudocode and compiles to TLA+. Here is the
+counter in PlusCal. Step through it, or click any line.
+
+<CodeTour code={COUNTER} title="The counter spec, one part at a time.">
+  <Stop lines="1-3" title="variables">
+    The state that every process shares. `counter` starts at 0.
+
+    `temp` is a function from thread ids to numbers. `[t \in 1..N |-> 0]` maps every `t` in `1..N`
+    to 0, so every thread's `temp` starts at 0.
+
+    `N` is a constant. You choose its value when you run the model checker. We'll use 2.
+  </Stop>
+  <Stop lines="5-8" title="define">
+    Definitions. `Processes == 1..N` is the set of numbers from 1 to N.
+
+    `CounterIsEventuallyAlwaysN` is the property we want, written in temporal logic. The next
+    chapter explains it.
+  </Stop>
+  <Stop lines="10-11" title="process">
+    `process t \in Processes` declares one process for each element of `Processes`: with N = 2,
+    processes 1 and 2. Inside the body, `self` is the process's own number, so `temp[self]` is its
+    own slot of `temp`.
+
+    `fair+` says a process that can take a step will eventually take it. Without it, TLA+ allows a
+    process to simply stop. The [addendum on fairness](/counter/fairness) shows why that matters.
+  </Stop>
+  <Stop lines="12-17" title="labels">
+    `read:`, `add:`, and `write:` are **labels**, the most important idea in PlusCal. Each label
+    starts one atomic step. Everything from one label to the next runs without interruption.
+    Between labels, any other process may run.
+
+    Three labels mean three atomic steps. That's the abstraction we chose: a thread can be
+    interrupted between reading the counter and writing it back.
+  </Stop>
+  <Stop lines="12,14,16,18" title="pc">
+    PlusCal adds a variable you never declared: `pc`, the program counter. `pc[self]` holds the
+    label that process `self` runs next. It starts at `"read"` and becomes `"Done"` when the
+    process reaches `end process`.
+
+    `pc` is part of the state. Two states with the same `counter` and `temp` but a different `pc`
+    are different states.
+  </Stop>
+</CodeTour>
+
+## Step through the spec
+
+This is the playground from the last chapter, now driven by the PlusCal code. The markers in the
+margin show each process's `pc`.
+
+<Interleaver view="pluscal" />
+
+Each button runs one labeled step of one process. That's the choice TLC makes at every state: which
+process takes the next step. TLC makes every choice, one after another.
+
+## What it compiles to
+
+The PlusCal translator turns the algorithm into a TLA+ formula. You rarely need to read the
+output, but it shows what a TLA+ spec really is:
+
+- `Init`, a formula that describes the initial states, and
+- `Next`, a formula that relates each state to the states that may follow it.
+
+<details>
+<summary>Show the TLA+ that the translator generates</summary>
+
+<Code code={TRANSLATION} />
+
+</details>
+
+Read `read(self)` as: "a step is a `read` step of process `self` if `pc[self]` is `"read"` now; in
+the next state `temp` has `counter` in `self`'s slot, `pc` moves on to `"add"`, and `counter` stays
+the same." A primed variable such as `temp'` is the value in the next state.
+
+`Next` says any process may take one of its steps, or the system may stutter once everyone is
+`Done`. `Spec` says a behavior starts in a state satisfying `Init`, every step satisfies `Next`
+(or changes nothing), and every process is fair.
+
+That's the whole idea: a spec says which states you may start in, and which steps you may take.
+Everything TLC does follows from that.

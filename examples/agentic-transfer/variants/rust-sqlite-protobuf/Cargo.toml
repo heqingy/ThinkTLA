@@ -1,0 +1,13 @@
+[package]
+name = "transfer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+prost = "0.14.6"       # protobuf, in the transport only; the generated code is in src/
+# SQLite, compiled in. No default features: they add wasm support and a statement cache.
+rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }  # State and Event to and from JSON
+serde_json = "1.0.154" # JSON: the test hooks, every error, and events.state
+tiny_http = "0.12.0"   # a small blocking HTTP server

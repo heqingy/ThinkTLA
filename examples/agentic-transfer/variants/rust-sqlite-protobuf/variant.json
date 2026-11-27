@@ -1,0 +1,14 @@
+{
+  "name": "rust-sqlite-protobuf",
+  "language": "rust",
+  "storage": "sqlite",
+  "encoding": "protobuf",
+  "build": [["cargo", "build", "--release", "--locked"]],
+  "versions": [["cargo", "--version"], ["rustc", "--version"]],
+  "run": ["target/release/transfer", "--port", "{port}", "--data", "{data}", "--test-hooks", "--gate-url", "{gate_url}"],
+  "processes": 2,
+  "modes": {"fixed": []},
+  "unit": [["cargo", "test", "--release", "--locked"]],
+  "stores": ["memory", "sqlite"],
+  "core_fixture": false
+}

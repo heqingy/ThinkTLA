@@ -1,0 +1,219 @@
+---
+title: Two controllers, one restart
+description: Two replicas run the same restart. A paused replica wakes up and removes the driver the other one created. TLC shows the counterexample, checks two fixes, and finds what neither fix solves.
+---
+
+import { AgentTip, ChapterQuestion } from '../../components/ChapterIntro.tsx'
+import { Callout } from 'nextra/components'
+import { Challenge } from '../../components/Challenge.tsx'
+import { Code } from '../../components/Code.tsx'
+import { SpecFiles } from '../../components/SpecFiles.tsx'
+import { SplitBrainLab } from '../../components/SplitBrainLab.tsx'
+import { SplitBrainOverview } from '../../components/SplitBrainOverview.tsx'
+import { SplitBrainTimeline } from '../../components/SplitBrainTimeline.tsx'
+import { SpecDiff } from '../../components/SpecDiff.tsx'
+import { ALGORITHM, SPEC } from '../../lib/split-brain-restart-sources.ts'
+
+# Two controllers, one restart
+
+<ChapterQuestion q="How do you avoid race conditions in a split-brain problem?">
+  Split brain is when two replicas of a controller both think they're in charge. Here both can run the
+  same restart, and a paused one can wake up late. This chapter writes the race down, writes two proposed fixes as small diffs
+  to the spec, and lets TLC say what each one guarantees and what it doesn't.
+</ChapterQuestion>
+
+<SplitBrainOverview />
+
+Two engineers proposed two fixes to this bug in prose, and it took them a long time to agree on what each one did. A spec and a small diff to it make each fix unambiguous, and TLC checks whether each one works.
+
+Fix 1 carries the IDs of the workers to remove in the task, so new workers are never in its list. Fix 2 adds generation numbers: each restart bumps the group’s generation, and the remove step only takes workers from an older generation. That bounds the deletion. It is not fencing in the sense of Martin Kleppmann’s [“How to do distributed locking”](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html), where the storage rejects a write that carries a stale token. Nothing here is rejected: both controllers run the same task with the same generation, and a stale create still succeeds. So both fixes still allow two drivers, as shown below.
+
+## The protocol as a spec
+
+The spec has one group with a driver and one worker, two controller replicas, and one request handler.
+These are the choices I made, and each one is a modeling assumption:
+
+- A controller can take the task any time while it is not done. A pause is just a stretch where the
+  controller takes no steps, so every interleaving of steps includes the pauses. The window opens whenever
+  a pause lasts longer than the lease.
+- A controller that takes the task after it is done does nothing. The real system would check the task’s
+  status before starting, and this spec assumes it does.
+- Create adds a driver and a worker, then marks the task done. The real system may mark it done later,
+  which adds interleavings this spec doesn’t check.
+
+Here is the original design in PlusCal. The two `define` lines that matter are `WouldRemove` and
+`CoordinatorProtected`, which is the property the next section checks.
+
+<Code code={SPEC} />
+
+The **original** remove step is `workers := {w \in workers: ~WouldRemove(w)}` with `WouldRemove(w) == TRUE`.
+That is the design’s actual behavior: whatever workers are in the group when the step runs, it removes them.
+
+## What must be true
+
+Here is the property the chapter is about, in plain words:
+
+> Once the restart has finished, the group has a driver that no controller’s pending remove step would
+> take out.
+
+In the spec, that is `CoordinatorProtected`. It is an invariant, so TLC checks it on every state. The
+spec has two more properties. `NoOutage` says the group has a driver once the restart is done, and it
+follows from `CoordinatorProtected`. The liveness property `<>[](the group has a driver)` says the group
+eventually has a driver, and keeps one.
+
+<Challenge question="Controller 1 has removed the old workers and created the new driver, and the task is done. Controller 2 started before that and is paused just before its remove step. Does CoordinatorProtected hold?">
+  No. The driver exists, so `NoOutage` holds in this state. But controller 2’s remove step is still
+  pending, and in the original design it takes out every worker in the group. The invariant asks whether
+  a pending removal could take out the driver, not only whether a driver exists right now. This state is
+  step 5 of the counterexample below.
+</Challenge>
+
+## Check the original
+
+Pick a design and a property in the lab. The console is TLC’s output, and the table shows every check on
+every design. The browser checker is the same breadth-first search TLC runs, so the counts are the same.
+
+<SplitBrainLab />
+
+The original fails both invariants. TLC stops at the first violation, so `CoordinatorProtected` is
+reported after 5 steps and `NoOutage` after 6. Those are two runs of the same spec.
+
+Here is the 6-step run. Controller 2 pauses before its remove step. In the original design, that remove
+step takes out whatever is in the group when it runs, and by then the driver is controller 1’s. The
+timeline shows the same steps under each design. Under Fix 1 and Fix 2, the second removal takes out
+nothing from the new group, and the driver survives.
+
+<SplitBrainTimeline />
+
+## The fixes
+
+Each fix is a small change to the spec. Here are both, as diffs against the original spec file. Fix 1
+changes what a removal takes out: `WouldRemove` checks membership in the IDs the task carried.
+
+<SpecDiff before={ALGORITHM.original} after={ALGORITHM.fix1} title="SplitBrain.tla → SplitBrainFix1.tla" afterLabel="Fix 1" />
+
+Fix 2 changes what the new workers carry and what a removal takes out, using the generation numbers.
+
+<SpecDiff before={ALGORITHM.original} after={ALGORITHM.fix2} title="SplitBrain.tla → SplitBrainFix2.tla" afterLabel="Fix 2" />
+
+The lab above shows the same changes, shortened, next to the checks.
+
+TLC checks both fixes, and both pass the two invariants:
+
+- `CoordinatorProtected` holds for Fix 1 and for Fix 2. The new driver is never a candidate for a pending
+  removal, because it is not in the task’s list (Fix 1), or it is from the new generation (Fix 2).
+- `NoOutage` holds for both, for the same reason.
+
+When TLC explores the whole state space, each fix has 30 distinct states and 48 generated. The original
+has 38 distinct and 59 generated. Those are the liveness runs, which don’t stop at a violation.
+
+## What TLC says about the trade-offs
+
+The fixes are not the end of the story. Three results from TLC are worth knowing.
+
+**The bug is a safety bug, not a liveness bug.** `EventuallyCoordinator`, `<>[](the group has a driver)`,
+holds for all three designs under weak fairness. In the original, the outage is temporary. The paused
+controller still runs its create step later, so the group ends with a driver. A property that only asks
+for an eventual driver can’t see the bug. The invariant, which says what must be true at every moment,
+can.
+
+<Challenge question="Both fixes still allow two drivers. Under Fix 1, build a schedule that ends with two drivers: which steps, by which controller, in what order?">
+  Both controllers have to start the task before either one finishes it, because a controller that
+  starts after the task is done does nothing. Then controller 1 removes the old workers and creates
+  its driver. Controller 2 runs its remove step, which under Fix 1 takes out only the listed old
+  workers, already gone, and then creates a second driver. Fix 1 only changes what a removal takes
+  out, so both drivers stay and `EventuallyOneCoordinator` fails.
+</Challenge>
+
+**Both fixes allow two drivers.** `EventuallyOneCoordinator`, `<>[](the group has exactly one driver)`,
+fails for all three designs. In both fixes, a removal only takes out workers from the task’s list or from
+older generations, and a driver created by the restart is in neither. So when both controllers run their
+create step, both drivers stay. In the original, a removal can take out the other controller’s driver,
+which is the outage, so the count can drop back to one. The fixes keep the driver and keep the extra one.
+
+**Nothing in this spec cleans up the extra drivers.** With two controllers, the group can end with
+two drivers. With more controllers, or a controller that retries its create step, it could end with
+more. Making `EventuallyOneCoordinator` hold takes something this spec doesn't have: a reconcile loop
+that keeps looking at the group and removes extra drivers until exactly one is left. To keep the
+example small, that loop is out of scope for this chapter. Adding it would mean one more process in
+the spec, whose steps interleave with the restart, and TLC would then also check that the loop never
+removes the only driver.
+
+## Run it in real TLC
+
+<Callout type="info">
+  Each design has a `.tla` file and four configs, one per check. TLC stops at the first violated property, so each config runs one check.
+
+  Each Fix 2 config also checks `TaskGenMatches` (the task carries the group’s generation), which
+  holds. Read the files here, or download them all as a zip, with a README that has the commands:
+
+  <SpecFiles set="split-brain" />
+
+  <AgentTip />
+
+  Put `tla2tools.jar` in the current directory, next to the `.tla` and `.cfg` files. Translate the PlusCal with `-nocfg`, so the config is kept, then run TLC on one config.
+
+  Original:
+
+  ```sh
+  java -cp tla2tools.jar pcal.trans -nocfg SplitBrain.tla
+  java -jar tla2tools.jar -workers 1 -config SplitBrain.cfg SplitBrain.tla
+  java -jar tla2tools.jar -workers 1 -config SplitBrain-outage.cfg SplitBrain.tla
+  java -jar tla2tools.jar -workers 1 -config SplitBrain-live.cfg SplitBrain.tla
+  java -jar tla2tools.jar -workers 1 -config SplitBrain-onedriver.cfg SplitBrain.tla
+  ```
+
+  Fix 1:
+
+  ```sh
+  java -cp tla2tools.jar pcal.trans -nocfg SplitBrainFix1.tla
+  java -jar tla2tools.jar -workers 1 -config SplitBrainFix1.cfg SplitBrainFix1.tla
+  java -jar tla2tools.jar -workers 1 -config SplitBrainFix1-outage.cfg SplitBrainFix1.tla
+  java -jar tla2tools.jar -workers 1 -config SplitBrainFix1-live.cfg SplitBrainFix1.tla
+  java -jar tla2tools.jar -workers 1 -config SplitBrainFix1-onedriver.cfg SplitBrainFix1.tla
+  ```
+
+  Fix 2:
+
+  ```sh
+  java -cp tla2tools.jar pcal.trans -nocfg SplitBrainFix2.tla
+  java -jar tla2tools.jar -workers 1 -config SplitBrainFix2.cfg SplitBrainFix2.tla
+  java -jar tla2tools.jar -workers 1 -config SplitBrainFix2-outage.cfg SplitBrainFix2.tla
+  java -jar tla2tools.jar -workers 1 -config SplitBrainFix2-live.cfg SplitBrainFix2.tla
+  java -jar tla2tools.jar -workers 1 -config SplitBrainFix2-onedriver.cfg SplitBrainFix2.tla
+  ```
+
+  The original, with `CoordinatorProtected`, prints:
+
+  ```
+  Error: Invariant CoordinatorProtected is violated.
+  ...
+  17 states generated, 14 distinct states found, 4 states left on queue.
+  ```
+
+  Every number in this chapter comes from these runs, with TLC 1.8.0:
+
+  | Design | Check | TLC result | Distinct states | Generated |
+  | --- | --- | --- | --: | --: |
+  | Original | `CoordinatorProtected` | ✗ violated at step 5 | 14 found, 4 left | 17 |
+  | Original | `NoOutage` | ✗ violated at step 6 | 21 found, 6 left | 27 |
+  | Original | `<>[]` a driver | ✓ | 38 | 59 |
+  | Original | `<>[]` one driver | ✗ violated | 38 | 59 |
+  | Fix 1 | `CoordinatorProtected`, `NoOutage` | ✓ | 30 | 48 |
+  | Fix 1 | `<>[]` a driver | ✓ | 30 | 48 |
+  | Fix 1 | `<>[]` one driver | ✗ violated | 30 | 48 |
+  | Fix 2 | `CoordinatorProtected`, `NoOutage`, `TaskGenMatches` | ✓ | 30 | 48 |
+  | Fix 2 | `<>[]` a driver | ✓ | 30 | 48 |
+  | Fix 2 | `<>[]` one driver | ✗ violated | 30 | 48 |
+</Callout>
+
+## What the model leaves out
+
+- One restart and one group. Two drivers can exist in one group, and the second restart isn’t modeled.
+- Two controller replicas, no lease object, and no clock. A pause is only an interleaving.
+- Fairness is `fair` for each replica and for the request handler. The liveness results depend on it.
+- Create marks the task done in the same step as creating the workers. Splitting those steps adds
+  interleavings that this spec doesn’t check.
+- A controller that takes the task after it is done does nothing. That is the status check from the start
+  of this page. A late start that did remove workers is a different interleaving, and this spec doesn’t
+  model it.

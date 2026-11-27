@@ -1,0 +1,3 @@
+[
+  { "name": "agentic-transfer", "src": "examples/agentic-transfer", "out": "lib/examples/agentic-transfer.gen.ts" }
+]

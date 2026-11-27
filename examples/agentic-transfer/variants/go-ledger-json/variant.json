@@ -1,0 +1,14 @@
+{
+  "name": "go-ledger-json",
+  "about": "Go (standard library only), append-only text ledger shared by two processes, JSON over HTTP",
+  "language": "go",
+  "storage": "ledger",
+  "encoding": "json",
+  "build": [["go", "build", "-buildvcs=false", "-o", "bin/server", "."]],
+  "versions": [["go", "version"]],
+  "run": ["bin/server", "--port", "{port}", "--data", "{data}", "--test-hooks", "--gate-url", "{gate_url}"],
+  "processes": 2,
+  "modes": {"fixed": ["--lock", "file"], "fixture": ["--lock", "process"]},
+  "unit": [["go", "test", "-count=1", "./..."]],
+  "stores": ["memory", "ledger"]
+}

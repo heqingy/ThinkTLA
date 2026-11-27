@@ -1,0 +1,46 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+dist-single/
+public/_pagefind/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local working files: screenshots, plans and logs, throwaway scripts
+/screenshots/
+/.plans/
+scripts/.*
+
+# Agent and tool folders (sandboxes create these; never commit them)
+.aws/
+.codex/
+.agents/
+.env
+.env.*
+
+# TLC working files
+states/
+*_TTrace_*.tla
+*_TTrace_*.bin
+tla2tools.jar
+/LossyNetwork*-*/
+
+# Build outputs inside the examples (the zip skips these too, see .shipignore)
+examples/**/target/
+examples/**/bin/
+examples/**/evidence/build/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# OS and editor
+.DS_Store
+*.swp
+.vscode/
+.idea/

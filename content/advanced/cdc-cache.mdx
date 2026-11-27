@@ -1,0 +1,293 @@
+---
+title: A cache fed by change data capture
+description: A cache fed from a database's replication log can get ahead of the table, and a poll can then pull it back to an old value. Write down the states and steps, then let TLC confirm the cause and check the fixes.
+---
+
+import { AgentTip, ChapterQuestion } from '../../components/ChapterIntro.tsx'
+import { Callout } from 'nextra/components'
+import { Challenge } from '../../components/Challenge.tsx'
+import { CdcCacheGraph } from '../../components/CdcCacheGraph.tsx'
+import { CdcCacheLanes } from '../../components/CdcCacheLanes.tsx'
+import { CdcCacheOverview } from '../../components/CdcCacheOverview.tsx'
+import { CdcCacheRun } from '../../components/CdcCacheRun.tsx'
+import { Code } from '../../components/Code.tsx'
+import { SpecDiff } from '../../components/SpecDiff.tsx'
+import { SpecFiles, SpecLink } from '../../components/SpecFiles.tsx'
+import { CDC_RULES_NAIVE, CDC_RULE_VARIANTS } from '../../lib/cdc-cache-rules.ts'
+import {
+  CDC_ALGORITHM,
+  CDC_CFG_FIXED,
+  CDC_CFG_NAIVE,
+} from '../../lib/cdc-cache-sources.ts'
+
+# A cache fed by change data capture
+
+<ChapterQuestion q="What causes “premature value population” with MySQL CDC?">
+  A cache fed by change data capture (CDC) can hold a value that readers of the database can't see
+  yet. In MySQL a commit reaches the binary log before the table, and CDC reads the log. This chapter
+  models the two phases, and TLC shows the cache getting ahead and then going backwards.
+</ChapterQuestion>
+
+<CdcCacheOverview />
+
+The service keeps an in-memory copy of one table. It updates the copy from a change data capture
+(CDC) stream that reads the database's replication log, and from a poller that reads the table.
+
+This chapter has one key and two writes. Every number and verdict comes from TLC 1.8.0 on the spec
+at the end, and the browser model reproduces the same states.
+
+## Two phases: the log, then the table
+
+In MySQL-style databases a commit happens in two phases. The change is written to the binary log
+first. The storage engine makes it visible to readers slightly later. Richard Burnison's
+[“everything is two-phase”](https://www.burnison.ca/notes/fun-mysql-fact-of-the-day-everything-is-two-phase)
+walks through the steps in MySQL's source.
+
+The consequence for the cache is simple. CDC reads the log, so it can see a change before any
+reader can see it in the table. If the cache trusts that event, it can hold a value the table
+doesn't have yet. The poller reads the table, so it sees only committed values. Two sources that
+disagree about what is current will make the cache jump around, and the question is whether the
+design makes that jump harmless.
+
+## Write down the states and the steps first
+
+Before running anything, write down what the system holds and what can happen to it.
+
+**States.** Three things:
+
+- the **binlog**: the writes appended so far, in order. Each write gets its version from the
+  database: its position in the binlog, 1 or 2.
+- the **table**: the version readers can see. It starts at 0, which means empty.
+- the **cache**: the version the service holds. It also starts at 0.
+
+**Steps.** Four things can happen:
+
+- the **writer** appends write 1, then write 2, to the binlog;
+- the **storage engine** commits the next binlog entry to the table;
+- **CDC** pushes the next binlog entry to the cache;
+- the **poller** copies the table into the cache, and stops once the cache is at version 2 and CDC
+  has finished.
+
+**Properties.** Four things must hold:
+
+- **(a)** every write eventually becomes visible in the table: `<>(tbl = 2)`;
+- **(b)** the cache never holds a newer version than the table: `cache <= tbl` in every state;
+- **(c)** the cache never goes back to an older version: `[][cache' >= cache]_cache`, an action
+  property that checks every step;
+- **(d)** the cache eventually catches up: `Fresh == <>(cache = 2)`. Without it, a cache that refused
+  every update would pass (b) and (c) without doing its job.
+
+With those written down, the cause is almost visible before TLC runs.
+
+<Challenge question="Before you run anything: what is the shortest sequence of steps that makes the cache hold a version the table doesn't have?">
+  Two steps. The writer appends write 1 to the binlog, and then CDC pushes it to the cache. Nothing
+  in that sequence commits the write to the table, and CDC reads the binlog, not the table. The
+  first step puts version 1 in the binlog, and the second copies it to the cache, while the table
+  still holds nothing.
+</Challenge>
+
+Step through TLC's counterexamples in the lanes below. Each step moves one value from one lane to
+another. The two verdicts on the right track (b) and (c) on every state so far.
+
+<CdcCacheLanes />
+
+## The spec
+
+Each label in the PlusCal is one step, and each process is a `fair process`, so every process that
+can move eventually does. The `Fix` constant chooses the cache's rules. The first run uses
+`"naive"`: CDC applies every event as it arrives, and the poller copies the table whenever the two
+differ.
+
+<details>
+  <summary>The whole algorithm (PlusCal)</summary>
+  <Code code={CDC_ALGORITHM} />
+</details>
+
+The spec is in <SpecLink set="cdc" file="CdcCache.tla" />. It has four properties, one per line of the
+list above: `Visible` (a), `CacheNotAhead` (b), `CacheNeverGoesBack` (c), and `Fresh` (d), which
+says the cache eventually holds version 2.
+
+## Run the model checker: the cache gets ahead
+
+Check (b) first, with the invariant `CacheNotAhead`. The configuration is
+<SpecLink set="cdc" file="CdcCache.cfg" />:
+
+<Code code={CDC_CFG_NAIVE} />
+
+TLC stops at the first state that breaks the invariant. Here it's state 3, two steps after the
+start:
+
+<CdcCacheRun run="naive" />
+
+That is the diagnosis from the states and steps, confirmed. TLC found it at the shortest possible
+depth, because a breadth-first search always reaches the shortest trace first. The table is still
+empty when CDC pushes version 1, so the cache holds a version the database has not committed.
+
+TLC stops at the first violation, so check (a) and (c) in separate runs. Property (c) names the
+consequence that matters: a poll can overwrite the cache with an older version. Change the
+configuration to `PROPERTY CacheNeverGoesBack` and TLC reports this three-step trace:
+
+1. the writer appends write 1, the binlog holds version 1;
+2. CDC pushes version 1 to the cache: the cache now holds 1, and the table holds nothing;
+3. the poller copies the table, which holds nothing, into the cache. The cache goes from 1 back to 0.
+
+Step 2 is already a violation of (b). Step 3 is the one that makes the values go backwards. A
+reader of the cache would see version 1, and then an empty cache.
+
+Property (a) holds. The database always commits what it logged, so the table eventually shows
+every write. So the bug is on the cache's side.
+
+## Fix it
+
+The spec models five ways to change the cache's rules, next to the naive one:
+
+- **Monotone versions.** The cache takes a version only if it's newer than the one it holds. This
+  applies to CDC and to the poller.
+- **Wait for visibility.** CDC pushes binlog entry *n* only once the table shows version *n*.
+- **Both**: monotone versions and wait for visibility.
+- **Read through.** A CDC event carries no value. It makes the cache read the table in one step,
+  and install what it read in a later step. The poller works the same way. Each path's read and
+  install are separate steps.
+- **Read through, install if newer.** The same, except that each install is one atomic
+  compare-and-set: it keeps the cache's version unless the value read is newer.
+
+Each rule set changes only a few lines of the spec. Pick one to see its lines against the naive
+rules:
+
+<SpecDiff
+  before={CDC_RULES_NAIVE}
+  variants={CDC_RULE_VARIANTS}
+  variantLabel="Rule set"
+  afterLabel="Picked rules"
+  caption={<>CdcCache.tla keeps all six rule sets in one file, chosen by the constant <code>Fix</code>. These are the lines that depend on it, written out for the naive rules and for the rule set you pick.</>}
+/>
+
+<Challenge question="Monotone versions stop the cache from going back. Does that also stop it from getting ahead of the table?">
+  No. The monotone rule only refuses an older version. Version 1 is newer than the empty cache, so
+  CDC still takes it, and the table is still empty. The first two steps of the (b) counterexample
+  pass through the monotone rule unchanged. Only (c) is fixed.
+</Challenge>
+
+## Read through needs an atomic install
+
+<Challenge question="Read through reads the table in one step and installs what it read in a later step. Can an older read still be installed after a newer version is in the cache?">
+  Yes. Each install is a single atomic write, so atomicity alone doesn't help. CDC reads the table
+  and gets version 0 (the table is empty). The engine commits version 1. The poller reads version 1
+  and installs it. Then CDC installs its earlier read, 0, over version 1. The write is atomic, but
+  the value it writes is old. The trace below is the eight-step version of this.
+</Challenge>
+
+Read through looks safe, since the cache only holds values the table held. The trace shows that it
+isn't enough:
+
+<CdcCacheRun run="readthrough" />
+
+The fix is to make the install check before it writes: install a value only if its version is newer
+than the cache's, as one atomic compare-and-set on the cache's version. A check and a write made in
+two separate calls leave the same race open. Both paths need the check, because the CDC install and
+the poller's install race each other. The other way to get the same guarantee is to serialize each
+read and its install behind one lock. The spec doesn't model a lock.
+
+Here's what TLC reports for each rule set. "Distinct" and "generated" are TLC's own counts. Property
+(d) holds for every rule set here. It rules out a vacuous pass: a cache that never takes an update
+would satisfy (b) and (c) trivially, and (d) would fail for it. None of the six rule sets here is
+like that.
+
+| Rules for the cache | Distinct states (generated) | (a) visible | (b) cache ≤ table | (c) never goes back | (d) eventually 2 |
+| --- | --- | :-: | :-: | :-: | :-: |
+| Naive | 27 (53) | ✓ | ✗ 2 steps | ✗ 3 steps | ✓ |
+| Monotone versions | 22 (40) | ✓ | ✗ 2 steps | ✓ | ✓ |
+| Wait for visibility | 16 (27) | ✓ | ✓ | ✗ 6 steps | ✓ |
+| Monotone and wait | 16 (27) | ✓ | ✓ | ✓ | ✓ |
+| Read through | 281 (549) | ✓ | ✓ | ✗ 8 steps | ✓ |
+| Read through, install if newer | 234 (459) | ✓ | ✓ | ✓ | ✓ |
+
+The graph below shows the state space for each rule set. Pick a rule set and a property. For (b),
+the red states break the property. For (c), the red arrows are the steps where the cache goes back.
+The dark path is TLC's shortest counterexample.
+
+<CdcCacheGraph />
+
+What each rule guarantees, in plain terms:
+
+- **Monotone versions** guarantee (c) and nothing about (b), in this model. The cache can still be
+  ahead of the table. For a service whose readers must never see a value the table doesn't have, that's not
+  enough.
+- **Wait for visibility** guarantees (b) and nothing about (c), in this model. The poller can copy version 2 from
+  the table, and then CDC, which is still behind, pushes the older version 1. The cache goes back.
+  That's the six-step trace in the table, and it's why waiting alone isn't a fix: the two paths
+  still race each other.
+- **Monotone and wait**, and **read through, install if newer**, guarantee both (b) and (c) for this
+  model. Plain **read through** guarantees (b) and nothing about (c): the eight-step trace above.
+
+The fixes have costs. Monotone versions need the database to supply the version, and the cache has
+to compare versions on every event. Waiting needs the CDC reader to know that an entry has
+committed, and the log alone doesn't say so. Read through needs a table read for every event, and
+the cache takes its values from the read path instead of the event. Monotone alone still lets the
+cache run ahead of the table, and waiting alone still lets it go back. If either one matters to your
+readers, use both, or read through with an atomic install-if-newer.
+
+Whatever the design, each read-and-install has to be safe against the other path: either make every
+install one atomic compare-and-set on the version (store version v only if the stored version is
+less than v) on both paths, or serialize each whole read-and-install sequence behind one shared
+lock. A cache that reads the version, compares it, and writes in separate calls, with nothing
+serializing the two paths, can go back under concurrency, as the read-through trace shows.
+
+## A word about the spec
+
+A property is only as good as the variables it compares. The version has to come from the database,
+here the binlog position. If the cache numbered its own updates instead, the check "the cache's
+version is at most the table's version" would compare two counters that have nothing to do with
+each other. It could pass or fail for reasons unrelated to the bug. When a check fails, first ask
+whether it compares the things its name says it compares.
+
+## What the model leaves out
+
+The model is small on purpose. It doesn't include:
+
+- more than one key, or more than two writes;
+- crashes and restarts, of the cache, the poller, or the database;
+- network delay or reordering between the log reader and the cache, beyond the fact that a step can
+  happen later;
+- a read and its install as separate steps outside read through. In the other rule sets a CDC push
+  or a poller copy is one step. Splitting those would need the same compare-and-set install;
+- group commit that reorders commits. Here the engine commits binlog entries in log order.
+
+Each process is weakly fair, so (a) depends on the storage engine continuing to commit. Without
+that assumption, a behavior that stops before any commit would be legal and (a) would fail.
+
+<Callout type="info">
+  **Run it in real TLC.** You need `CdcCache.tla` with two configurations: `CdcCache.cfg` (the naive
+  cache, checking `CacheNotAhead`) and `CdcCacheFixed.cfg` (monotone and wait, checking all four
+  properties). Read them here, or download them all as a zip, with a README that has the commands.
+  You also need Java 11 or newer and [tla2tools.jar](https://github.com/tlaplus/tlaplus/releases).
+
+  <SpecFiles set="cdc" />
+
+  <AgentTip />
+
+  Translate the PlusCal first. `-nocfg` stops `pcal.trans` from overwriting a configuration you
+  downloaded:
+
+  <Code code={`java -cp tla2tools.jar pcal.trans -nocfg CdcCache.tla`} />
+
+  Then run the naive cache. TLC should end like this:
+
+  <Code code={`java -jar tla2tools.jar -workers 1 -config CdcCache.cfg CdcCache.tla`} />
+
+  <CdcCacheRun run="naive" compact />
+
+  Run the fixed version:
+
+  <Code code={`java -jar tla2tools.jar -workers 1 -config CdcCacheFixed.cfg CdcCache.tla`} />
+
+  <CdcCacheRun run="fixed" compact />
+
+  To try the other rules, change the `Fix` line in either configuration to `"monotone"`, `"wait"`,
+  `"readthrough"`, or `"readcas"`, and set the `PROPERTY` lines as you like. The table above lists
+  the results. The configuration that checks (c) alone, `PROPERTY CacheNeverGoesBack` with
+  `Fix = "naive"`, gives the three-step trace from this page. With `Fix = "readthrough"` and the same
+  property, TLC gives the eight-step trace in the read-through section:
+
+  <CdcCacheRun run="readthrough" compact />
+</Callout>

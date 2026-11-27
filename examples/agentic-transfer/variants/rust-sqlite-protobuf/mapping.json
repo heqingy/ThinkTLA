@@ -1,0 +1,43 @@
+{
+  "variant": "rust-sqlite-protobuf",
+  "version": 2,
+  "core": {
+    "Start": {"function": "start", "file": "src/core.rs", "line": 59},
+    "CheckAndWithdraw": {"function": "check_and_withdraw", "file": "src/core.rs", "line": 68},
+    "Deposit": {"function": "deposit", "file": "src/core.rs", "line": 83},
+    "project": {"function": "project", "file": "src/core.rs", "line": 29},
+    "reset": {"function": "reset", "file": "src/core.rs", "line": 97}
+  },
+  "interfaces": {
+    "Store.atomically": {"function": "atomically", "file": "src/store.rs", "line": 77},
+    "Store.read": {"function": "read", "file": "src/store.rs", "line": 79},
+    "Tx.epoch": {"function": "epoch", "file": "src/store.rs", "line": 63},
+    "Tx.set_epoch": {"function": "set_epoch", "file": "src/store.rs", "line": 64},
+    "Tx.balance": {"function": "balance", "file": "src/store.rs", "line": 65},
+    "Tx.set_balance": {"function": "set_balance", "file": "src/store.rs", "line": 66},
+    "Tx.transfer": {"function": "transfer", "file": "src/store.rs", "line": 67},
+    "Tx.put_transfer": {"function": "put_transfer", "file": "src/store.rs", "line": 68},
+    "Tx.clear": {"function": "clear", "file": "src/store.rs", "line": 69},
+    "Tx.append_event": {"function": "append_event", "file": "src/store.rs", "line": 70},
+    "Tx.events": {"function": "events", "file": "src/store.rs", "line": 71}
+  },
+  "adapters": {
+    "stores": [
+      {"store": "memory", "function": "MemoryStore", "file": "src/memory.rs", "line": 18},
+      {"store": "sqlite", "function": "SqliteStore", "file": "src/sqlite.rs", "line": 26}
+    ],
+    "transport": {"function": "route", "file": "src/main.rs", "line": 61},
+    "test_hooks": {"function": "test_hooks", "file": "src/main.rs", "line": 94},
+    "service": {"function": "Service", "file": "src/service.rs", "line": 11},
+    "gates": {
+      "withdraw-decision": {"function": "withdraw-decision", "file": "src/service.rs", "line": 53},
+      "after-commit": {"function": "after-commit", "file": "src/service.rs", "line": 44}
+    }
+  },
+  "variables": {
+    "balance": "accounts.balance for 'alice' and 'bob' (SqliteTx::balance, src/sqlite.rs:80; set at :85); MemoryStore: Data.balance",
+    "amount": "transfers.amount → Row.amount (src/sqlite.rs:90, written at :102); 0 if the transfer has no row (core::project)",
+    "ok": "transfers.ok, 0 or 1 → Row.ok; false if the transfer has no row (core::project)",
+    "pc": "transfers.phase → Row.phase: no row → Start, started → CheckAndWithdraw, checked → Deposit, done → Done (core::pc, src/core.rs:19)"
+  }
+}

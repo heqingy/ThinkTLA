@@ -1,0 +1,281 @@
+---
+title: Stuck in a transition
+description: A controller that crashes between two writes can leave a pool of machines in a transitional status forever. Writing the work item together with the status fixes it, and TLC checks both versions.
+---
+
+import { AgentTip, ChapterQuestion } from '../../components/ChapterIntro.tsx'
+import { Callout } from 'nextra/components'
+import { Challenge } from '../../components/Challenge.tsx'
+import { Code } from '../../components/Code.tsx'
+import { Formula } from '../../components/Formula.tsx'
+import { SpecDiff } from '../../components/SpecDiff.tsx'
+import { SpecFiles } from '../../components/SpecFiles.tsx'
+import { StuckTransitionChecker } from '../../components/StuckTransitionChecker.tsx'
+import { StuckTransitionMachine } from '../../components/StuckTransitionMachine.tsx'
+import { StuckTransitionOverview } from '../../components/StuckTransitionOverview.tsx'
+import {
+  FIXED_PROCESS,
+  RUN_FIXED,
+  RUN_INVARIANT,
+  RUN_SPLIT,
+  SPLIT_PROCESS,
+  TLC_COMMANDS,
+  TLC_FIXED_OUTPUT,
+  TLC_INVARIANT_OUTPUT,
+  TLC_SPLIT_OUTPUT,
+} from '../../lib/stuck-transition-sources.ts'
+
+# Stuck in a transition
+
+<ChapterQuestion q="How do you fix race conditions in an existing system, then refactor and simplify it?">
+  A controller's state machine grew a patch for each crash and error someone found. This chapter
+  finds the one piece of hidden state the patches were working around, fixes the race, and folds
+  eleven states into six.
+</ChapterQuestion>
+
+<StuckTransitionOverview />
+
+The pool has **stable** statuses, *Stopped* and *Running*, and **transitional** ones, *Starting*,
+*Resizing*, *Restarting* and *Stopping*. The controller moves it from one to the other.
+
+A pool that stays transitional for too long is *stuck*. This chapter shows how that happens, and why a
+small change to the design prevents it.
+
+## The problem
+
+A pool usually gets stuck when something goes wrong halfway through a transition. A dependency fails,
+or the controller restarts and has no record of what it was doing. Each incident gets a local patch:
+
+- wrap the dependency call in try/catch and carry on
+- crash the process on any error, so a restart cleans up
+- on restart, resume whatever the pool seems to be doing
+
+Each patch is reasonable on its own. Together they make the state machine hard to draw, hard to
+review, and still prone to getting stuck in cases nobody planned for.
+
+The first view is the machine as it was designed. Switch to "As patched" to see the copies (dashed).
+
+<StuckTransitionMachine />
+
+Before you read on, make a prediction.
+
+<Challenge
+  question="After a restart, what does the controller need in order to finish a pool that is Starting, and where can it find that?"
+  hint="Look at what the spec keeps across a crash. The controller's position in the program is not one of those things."
+>
+  It needs the job: which pool, and that the work is to start it. The status `Starting` only says a
+  start was under way. It doesn't say what remains. A restart can read only what was stored, so the
+  job has to be written to the record along with the status. If it isn't, nothing tells the
+  controller what to finish.
+</Challenge>
+
+## "Transitional" is a hidden piece of state
+
+The diagram marks the transitional statuses with a circling mark. The code has no such mark. What
+makes a transitional status transitional is that the controller still owes the pool some work. *Starting* means
+"start the machines and then record that they're running." After a restart, that unfinished work is the
+only thing that tells the controller what to do next.
+
+So a node in the machine should be a pair, ⟨status, work⟩: the status the pool has, and the work item
+the controller still has to finish, or `none`.
+
+Switch the diagram to "With work items". This is an abstraction, and a design choice. Put the work
+item on every node, and the patched code can be refactored around one handler per work item. Copies
+that share a work item then share that handler, so the diagram draws them as one node.
+
+Equal pairs don't prove that the old copies behaved alike. `Restarting` and `Restarting, after crash`
+do differ today. The refactored handler is what makes them the same.
+
+Two rules follow from the choice. A crash, or an error that gets retried, leaves the pair where it was,
+so it is a loop and isn't drawn. A give-up changes the work item, from "start" to "stop", so it stays as
+an edge between two pairs. The give-up path ends in the same handler as Stopping, which is why
+`Terminating, error` is drawn as ⟨Stopping, stop⟩. That is a rename made by the refactoring, not a new
+status.
+
+The machine goes from eleven states to six, and from seventeen transitions to ten. The behavior is the
+same machine, seen through one handler per work item.
+
+## Specify the controller
+
+Diagrams can't tell you whether the fix works. For that, write the controller as a small spec.
+Two details decide whether the pool gets stuck: where the status and the work item are written, and
+what survives a crash.
+
+In the first version, the controller records the status and the work item in two separate steps:
+
+<Code code={SPLIT_PROCESS} />
+
+The model folds two things into the `Finish` label: starting the machines, and recording completion (the
+write of `Running` and `none`). The model treats the label as one atomic step, so a crash can only land
+between labels. A real controller can crash inside the machine work, and the recovery rules below cover
+that case.
+
+The spec models these things:
+
+- **Memory.** `status` and `work` are what the database holds. The controller has no other memory. A
+  crash throws away its position in the program (its `pc`), and a restart begins at `Boot`, which only
+  reads `status` and `work`.
+- **Crashes.** Every label can crash the controller instead of running. A dependency failure looks the
+  same to the controller, so it is modeled as a crash. The number of crashes is capped by `MaxCrashes`,
+  so the model stays finite.
+- **Fairness.** `fair process` requires that whenever the controller can take a step, one of its steps
+  eventually happens. A crash is one of those steps, so this fairness alone doesn't stop the controller
+  from crashing again and again. The crash limit does.
+- **Property.** Every status that isn't stable is eventually followed by a stable one:
+
+<div className="st-scroll-x">
+<Formula
+  tex="\Box\big(\mathit{status} \notin \mathit{Stable} \Rightarrow \Diamond\,(\mathit{status} \in \mathit{Stable})\big)"
+  ascii="[](status \notin Stable => <>(status \in Stable))"
+>
+  Every transitional status is followed by a stable one. The spec has one transitional status, Starting.
+  Stopping, Resizing and Restarting would follow the same pattern with other work items.
+</Formula>
+</div>
+
+<Callout type="info">
+  **Run it in real TLC.** You need Java 11 or newer, and these files in one directory together with
+  `tla2tools.jar`. Read them here, or download them all as a zip, with a README that has the
+  commands:
+
+  <SpecFiles set="stuck-transition" />
+
+  <AgentTip />
+
+  The downloaded `.tla` files already contain the translated PlusCal. Run `pcal.trans` again only after you
+  edit the algorithm. `-nocfg` keeps it from overwriting the `.cfg` file.
+
+  <Code code={TLC_COMMANDS} />
+
+  For the two-writes spec, the property fails. TLC 1.8.0 prints this (values abridged):
+
+  <Code code={TLC_SPLIT_OUTPUT} />
+
+  The invariant run prints:
+
+  <Code code={TLC_INVARIANT_OUTPUT} />
+
+  The fixed spec, with both checks:
+
+  <Code code={TLC_FIXED_OUTPUT} />
+</Callout>
+
+## What TLC finds
+
+Here is the checker on the spec, with a choice of how many crashes the controller may have. Each dot is
+a state. Point at one to see its values. The stuck behavior is drawn as a lasso: the path to the stuck
+state, then a stutter that repeats it forever.
+
+<StuckTransitionChecker />
+
+The counterexample has one crash, and it lands in one place: after the controller writes `Starting`
+and before it writes the work item.
+
+<Challenge
+  question="The controller writes Starting, then crashes before it writes the work item. What does it know after the restart?"
+  hint="Only what the database holds: status and work. Its position in the program is gone."
+>
+  It sees `status = "Starting"` and `work = "none"`. The status says a start is in progress, but
+  nothing says what to finish. The code has no branch for that combination, so the controller
+  returns. The pool stays in Starting. No further step can change it, because the controller is done.
+</Challenge>
+
+| Step | status | work | crashes | pc |
+| --- | --- | --- | :-: | --- |
+| 1 | Stopped | none | 0 | Boot |
+| 2 | Stopped | none | 0 | Begin |
+| 3 | Starting | none | 0 | SetWork |
+| 4 | Starting | none | 1 | Boot |
+| 5 | Starting | none | 1 | Done |
+| 6, then forever | Starting | none | 1 | Done |
+
+The stuck behavior needs a crash. With no crashes (`MaxCrashes = 0`), TLC finds no violation, because
+the two writes always run back to back. The bug is the window between them, not the code path after
+them.
+
+The invariant tells the same story from the other side. `CrashSafe` says: if the controller restarts
+and the pool is Starting, the work item must be there. TLC checks invariants on each new state, and
+stops at the first violation, so the invariant gets its own config file:
+
+<Code code={RUN_INVARIANT} />
+
+<Code code={TLC_INVARIANT_OUTPUT} />
+
+The invariant breaks in the state just after the crash, before the controller has done anything with
+it. That state is the one the stuck behavior starts from.
+
+## The fix: write the status and the work item together
+
+The change is small. The two writes become one step, and the `SetWork` label goes away. In the diff,
+the `SetWork` label and its crash branch are removed, so `work := "start"` now runs in the same step
+as `status := "Starting"`:
+
+<SpecDiff before={SPLIT_PROCESS} after={FIXED_PROCESS} title="StuckTransition.tla → StuckTransitionFixed.tla" />
+
+Now a crash can land before the step (nothing is written) or after it (both are written). It can't land
+between them. Recovery doesn't change: `Boot` looks at the stored work item, and if there is one, it
+resumes it at `Finish`.
+
+Run the fixed spec with the same crash limit, and TLC finds no violation. The property holds and the
+invariant holds:
+
+<Code code={RUN_FIXED} />
+
+<Code code={TLC_FIXED_OUTPUT} />
+
+The table gives the TLC 1.8.0 numbers for both versions, for each crash limit:
+
+| Crashes allowed | Two writes: distinct, generated, Settles | One write: distinct, generated, Settles |
+| --: | --: | --: |
+| 0 | 5, 6, holds | 4, 5, holds |
+| 1 | 13, 17, violated | 9, 12, holds |
+| 2 | 21, 28, violated | 14, 19, holds |
+| 3 | 29, 39, violated | 19, 26, holds |
+
+## What this means for the implementation
+
+The spec says what the implementation must guarantee, and TLC has checked that this guarantee is enough.
+How you get it depends on the system:
+
+- **Write both in one transaction.** If the status and the work item live in one row, one update writes
+  both. If they are separate, put both writes in one transaction, so a crash leaves the database in
+  one of the two states the spec allows.
+- **Make the work repeatable.** A crash after the machines are started but before `Finish` writes its
+  record means the controller starts them again. The work has to tolerate that, for example by starting
+  only the machines that aren't running yet.
+- **Recover every pending item.** The spec has one pool and one work item at a time. A real controller
+  has many, and its recovery has to find all of them.
+- **Remove only what the window made redundant.** A try/catch or a guessing resume that existed to
+  paper over a status and a work item that disagreed can go once the two are written together. Keep
+  recovery and retry for work that is still pending in the record. A restart must still find that work
+  and finish it, and that path is the `Boot` to `Finish` branch in the fixed spec.
+
+<details>
+<summary>Modeling assumptions and what they change</summary>
+
+- **Crashes are the only failure.** A dependency failure is modeled as a crash at the label where the
+  dependency is called. The spec doesn't model partial failures inside a single label.
+- **Crashes are bounded.** `MaxCrashes` caps them. Fairness on the controller as a whole can't rule out
+  perpetual crashing, because a crash counts as one of its steps. Weak fairness on its successful steps
+  isn't enough either: a successful `Boot` followed by a crashing `Finish` can repeat forever. Ruling
+  that out takes strong fairness on each individual progress action, such as `Finish` succeeding.
+  This spec doesn't split fairness that way. The cap does the job here.
+- **Weak fairness on the controller.** `fair` is enough: the controller always has a step to take until
+  it is `Done`. Remove `fair` and both versions fail, because the controller may simply stop in
+  Starting. TLC finds that with the same state counts as before (13 and 17 for two writes, 9 and 12 for
+  one write, at one crash).
+- **Stuck means stopped.** The stuck state is one where the controller has no step left. TLC shows it as a
+  stutter.
+- **One pool, one transitional status.** The spec models Starting only. The other transitional statuses
+  follow the same pattern.
+- **The work is a single atomic step.** Starting the machines is part of the Finish label and is not
+  modeled in detail. Idempotence is the implementation's job, as described above.
+
+</details>
+
+## Next
+
+The same two-write window shows up wherever a state change touches two places: a status column and a
+queue row, a record and a cache entry. The check is the same. Ask what the controller can see after a
+crash between the writes, then either write them together or make the second write something a restart
+can find.

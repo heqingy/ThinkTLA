@@ -1,0 +1,341 @@
+---
+title: Cleaning up orphaned machines
+description: Model a control plane's orphan collector and its fencing filter, find an ownership race and a grace-period assumption, and check the fixes with TLC.
+---
+
+import { AgentTip, ChapterQuestion } from '../../components/ChapterIntro.tsx'
+import { Challenge } from '../../components/Challenge.tsx'
+import { Code } from '../../components/Code.tsx'
+import { SpecFiles } from '../../components/SpecFiles.tsx'
+import { OrphanCheck } from '../../components/OrphanCheck.tsx'
+import { OrphanOverview } from '../../components/OrphanOverview.tsx'
+import { OrphanEntities } from '../../components/OrphanEntities.tsx'
+import { SpecDiff } from '../../components/SpecDiff.tsx'
+import {
+  COLLECTOR,
+  DEFINE_PROPS,
+  FILTER_OUTPUT,
+  GRACE_CFG,
+  KILL_STEP,
+  KILL_STEP_UNFENCED,
+  RACE_OUTPUT,
+  RUN_COMMANDS,
+} from '../../lib/orphan-cleanup-sources.ts'
+
+# Cleaning up orphaned machines
+
+<ChapterQuestion q="How do you make a complicated, patch-over-patch design safe when it still has races and can’t be rewritten yet?">
+  This example is abstracted from a real system. The design could have been cleaner from the start,
+  but it evolved into this state, and changing it deeply is very hard before a full rewrite. So the
+  goal here isn't a clean design. It's patches that stop the production issues safely until the
+  rewrite, with TLC checking that each patch really does.
+</ChapterQuestion>
+
+<OrphanOverview />
+
+This is the capstone of the advanced examples. The model has one group, one container, one machine, and two replicas. TLC finds the first bug in well under a second, and most of the work is deciding what to leave out.
+
+Every number on this page is from TLC 1.8.0 on the spec and configs in [Run it in real TLC](#run-it-in-real-tlc).
+
+## The system
+
+Three kinds of entity matter here:
+
+- **Group**: the unit a replica owns. The control plane runs one or more groups. Here there is one.
+- **Container**: runs in the group, and lives on exactly one machine.
+- **Machine**: the virtual machine the container runs on. Each container has its own machine.
+
+Each entity has two kinds of state. The **physical** state is what the cloud provider says is
+running. The **logical** state is what the control plane's database says. The control plane can
+write the database, but it can only ask the cloud. So the two can disagree, and reconciliation is
+how they are brought back together.
+
+Several services hold their own cached views of the same records. Three reconcilers keep them in
+line:
+
+- The **container health monitor** marks an unhealthy container terminated.
+- The **machine health monitor** marks an unhealthy machine terminated.
+- The **orphan collector** does two jobs. It kills a machine whose container record is terminated
+  or missing, an **orphan machine**. It terminates a container whose machine is gone, a **zombie
+  container**.
+
+The control plane is sharded. Each replica owns some groups, and ownership can move at runtime,
+for example during failover or load balancing. A **fencing filter** in the database client hides
+the records of groups a replica does not own, and it rejects that replica's writes to them. That
+is how two replicas are kept from acting on the same group at once.
+
+What the design promises, in words: an unhealthy container eventually becomes terminated, an
+unhealthy machine eventually becomes terminated, and a machine or container left behind is
+eventually cleaned up. In TLA+, those are leads-to properties:
+
+<Code code={DEFINE_PROPS} />
+
+The safety property is the one the collector must never break. A machine may be killed only after
+its container record is terminated. The collector states that as an assert, right before the kill.
+
+## Build the abstraction
+
+The real system has many groups, many containers, several services, and message delays. A model of
+all of that would be far too big, and most of it is irrelevant to the bug. So the work is choosing
+what the bug needs and leaving the rest out. Each choice below is a claim, and the model only tests
+the claims it contains.
+
+- **One group, one container, one machine.** The bug is about one container and its machine.
+  Adding more pairs multiplies the states without changing the kind of interleaving that matters.
+  This is an assumption. The model does not show that more pairs cannot break the design in other
+  ways.
+- **Two replicas, and up to two ownership moves: 1 to 2, then back to 1.** The race needs ownership
+  to change while a scan is running. The filter fix needs the group to come back to the scanning
+  replica, so a second move is part of the model. The epoch goes from 1 to 3.
+- **The fence, as the design has it.** A replica's container reads return nothing for a group it
+  does not own. Its writes to that group are rejected. Its machine reads are *not* filtered. The
+  kill is a call to the cloud, so it is not fenced either. Those last two facts are the design
+  question, and the model keeps them as they are.
+- **The scan as separate reads.** The collector takes a snapshot, reads the machines, decides, may
+  re-read the container and then the machine, and then kills. Each of those is a separate step, so
+  the environment can interleave ownership moves, creations, and failures between them. A flag,
+  `Atomic`, makes the double check read both records in one step instead. That is the only way
+  the model reads two records together.
+- **Time as ticks.** Staleness is measured in ticks. A snapshot may be at most `MaxAge` ticks old.
+  A machine younger than `Grace` ticks is not killed. This is the grace-period assumption, written
+  down as a number.
+- **Physical failures.** A machine can fail, which takes its container down with it. A container
+  can crash on its own.
+- **Left out:** other groups, several containers on one machine, replica crashes, message delays,
+  real durations, and the cache's internals beyond "a snapshot taken at some time." The epoch is
+  one global counter, not a counter per replica.
+
+Each replica runs the same process. The part that matters is the collector, which is the algorithm
+in the spec file (the rest of the file is the translation that TLC reads):
+
+<Code code={COLLECTOR} />
+
+The labels are the interleaving points. A label is one step, and TLC may run any other process
+between two labels. So the `ReadM` step can come after an ownership move, the `ReMach` step can come
+after the group has moved away and back, and the `Kill` step can come after a creation the snapshot
+never saw.
+
+## The bug: an ownership move in the middle of a scan
+
+Start with the collector as written: the double check, and no fix. Pick the first design below and
+run TLC on it. The check explores breadth first and stops at the first failing assert, the same way
+TLC does.
+
+<OrphanCheck initial="race" />
+
+TLC stops after 1,222 distinct states, with 524 states still on the queue. The error trace has eight
+states and then the failing kill. Here is what happens in it, in the order TLC finds it:
+
+1. Replica 1 starts a scan. It owns the group, so the container read goes through and finds
+   nothing. The snapshot is empty.
+2. The control plane creates a container and its machine.
+3. Ownership moves to replica 2, and the epoch goes from 1 to 2.
+4. Replica 1 reads the machine records. They are not fenced, so the machine shows as running.
+5. Replica 1 has a running machine and no running container in its snapshot, so the machine is a
+   candidate.
+6. The double check re-reads the container record. The read goes through the fence, and replica 1
+   no longer owns the group, so it comes back empty.
+7. The double check re-reads the machine record. It is still running, so the candidate survives.
+8. The kill runs. The assert needs the container record to be terminated. It is running, so TLC
+   reports the failed assertion.
+
+The collector sees a healthy machine with no container, and kills it. The double check was added to
+stop the collector from acting on a stale snapshot. The re-read is the problem, because the
+container read goes through the fence and the machine read does not.
+
+<OrphanEntities />
+
+<Challenge question="Suppose the container and machine already exist when replica 1 starts its scan, and ownership moves halfway through. Can the collector kill the machine?">
+  No. A kill needs a candidate, and a candidate needs a snapshot that shows no running container.
+  This snapshot shows the container running, so the scan ends without a kill. The move only
+  changes what the re-read sees, and the re-read only matters for a candidate. A container that is
+  running at the snapshot and not running at the kill must have been terminated, which is a
+  legitimate reason for the assert to pass. A terminated record never goes back to running.
+</Challenge>
+
+## The fix: check the fencing token before the kill
+
+The fencing token is the ownership epoch. When a scan takes its snapshot, it records the epoch.
+Before the kill, it checks that the epoch is still the same. If the group has changed hands since
+the snapshot, the scan does not kill anything. The fix is one line in the kill step:
+
+<SpecDiff
+  before={KILL_STEP_UNFENCED}
+  after={KILL_STEP}
+  afterLabel="With the check"
+  caption={<>OrphanCleanup.tla keeps every design in one file. The epoch check applies when the constant <code>Fix</code> is <code>"epoch"</code>; with any other value the condition is just <code>cand</code>.</>}
+/>
+
+This is the fix to use. The kill goes to the cloud, and nothing else in the design fences it. The
+check works however the re-reads are done, because any move in between changes the epoch. The
+re-read cannot help: a re-read through the fence is exactly what hides the container.
+
+The epoch fix still passes when the two re-reads are separate steps, with the group moving away and
+back in between:
+
+| Design | Result (TLC 1.8.0) |
+| --- | --- |
+| Re-check, the epoch is checked before the kill (`OrphanCleanupFixed.cfg`) | no error, 9,066 distinct states, 29,643 generated; all four properties hold |
+
+This run includes the four leads-to properties, checked over the whole state space. So the fixed
+design doesn't just avoid the bad kill: a machine whose container is terminated is eventually killed,
+and an unhealthy machine is eventually terminated.
+
+<OrphanCheck initial="epoch" />
+
+## Why fencing the machine reads is not enough on its own
+
+A second fix is to fence the machine reads too. A replica that does not own the group then sees no
+machines, and its re-read has nothing to kill. That works only when both re-reads come from one
+consistent view. The model has two ways to read the records:
+
+- **Separate re-reads** (the design as written, with the machine filter): the container is read in
+  one step and the machine in the next. Ownership can move away and back in between. The container
+  read sees nothing while the group is elsewhere, and the machine read sees the machine again once
+  the group is back. The kill then goes ahead.
+- **One consistent re-read** (the `Atomic` flag): both records are read in one step. The fence and
+  the read agree, so the machine is hidden exactly when the container is.
+
+| Design | Result (TLC 1.8.0) |
+| --- | --- |
+| Machine filter, separate re-reads (`OrphanCleanupFilter.cfg`) | **assertion fails**: 5,361 generated, 2,401 distinct, 941 on the queue |
+| Machine filter, one consistent re-read (`OrphanCleanupFilterAtomic.cfg`) | no error, 8,846 distinct states, 28,716 generated; all four properties hold |
+
+<OrphanCheck initial="filter" />
+
+<details>
+<summary>TLC's counterexample for the machine filter with separate re-reads</summary>
+<Code code={FILTER_OUTPUT} />
+</details>
+
+The counterexample has two ownership moves. The scan takes its snapshot, the container and machine
+are created, and the scan reads the running machine. Ownership moves to replica 2, the scan decides
+the machine is a candidate, and the container re-read comes back empty. Ownership moves back to
+replica 1, the epoch is 3, and the machine re-read now sees the machine. The kill goes ahead.
+
+So the filter fix is correct only with a consistent re-read of both records. The epoch check does
+not depend on that, which is why it stays the recommended fix.
+
+## Remove an implicit assumption: how stale is the snapshot?
+
+Before the double check existed, a team could have protected new machines another way. A
+freshly created machine is missing from an old snapshot, so a collector that trusts the snapshot
+would kill it. A **grace period** fixes that: never kill a machine younger than `Grace` ticks.
+
+That protection rests on an assumption. The snapshot has to be younger than the grace period. If a
+snapshot can be older than `Grace`, a machine created after it can look old enough to kill, even
+though its container was created after the snapshot. The assumption is never written down, and it
+is exactly the kind of thing that breaks when the database slows down.
+
+The spec makes the assumption a parameter, `MaxAge`. Here the grace period is 2 ticks, and the
+snapshot can be up to 2 ticks old:
+
+<Code code={GRACE_CFG} />
+
+<Challenge question="The epoch fence fixed the ownership race. Does it also fix this grace-period bug?">
+  No. The epoch changes only when ownership moves, and this trace has no ownership move. The kill
+  goes ahead with the same epoch it started with. The run with `OrphanCleanupGraceEpoch.cfg` reports
+  the same counts as `OrphanCleanupGrace.cfg`: 7,778 distinct states, 22,559 generated, and the
+  assertion fails.
+</Challenge>
+
+<OrphanCheck initial="grace" />
+
+TLC stops with an assertion failure. The trace is short: the scan takes its snapshot, the control
+plane creates the container and machine, two ticks pass, and then the scan reads the machine,
+decides it is a candidate, and kills it. The machine was created after the snapshot, and two ticks
+is the grace period. The snapshot was two ticks old at the kill, so the grace period's assumption
+fails, and the container is running, so the kill is wrong.
+
+Now shrink the staleness bound below the grace period. In the discrete model, a machine created in
+the same tick as the snapshot looks exactly as old as the snapshot, so the bound must be strictly
+smaller than the grace. With a grace of 2 and a bound of 1, the design holds:
+`OrphanCleanupGraceBounded.cfg` explores 32,745 distinct states and reports no error, and all four
+properties hold.
+
+## Fix the assumption, not the bound
+
+Two ways out. One is to keep the grace period and make the staleness bound a real guarantee, which
+the grace-bounded run above checks. The other is to stop depending on the snapshot's age: keep the
+re-check and check the fencing token. Then the grace period is not what keeps the design safe. With
+a bound of 2 ticks, the same setting that broke the grace-only design, the re-check design passes
+with a grace period of 2 (`OrphanCleanupRecheck.cfg`: 75,856 distinct states, 343,364 generated) and
+with no grace period at all (`OrphanCleanupRecheckNoGrace.cfg`: 51,405 distinct states, 219,194
+generated). Both have no error, and all four properties hold.
+
+The re-check reads fresh records, so a stale snapshot can make a machine a candidate but cannot
+kill it. The bound no longer matters. The fence and the token take care of the ownership race.
+
+## Fairness: why the clock is strongly fair
+
+One more detail, because it decides whether a liveness property can be checked at all. With a
+grace period of 1 tick and a staleness bound of 0, a scan can keep the clock from ticking. A machine
+younger than the grace period is then never killed, until the clock ticks.
+
+Under the spec's `fair+ process Clock`, that is not a problem. The clock is enabled between scans,
+and strong fairness says it cannot be starved by scans that come and go. `OrphanCleanupGraceOne.cfg`
+explores 8,841 distinct states, 29,375 generated, and all four properties hold.
+
+Change `fair+` to `fair` in the algorithm and translate again. Weak fairness only forces a step that
+stays enabled. The clock is enabled between scans and disabled during them, so weak fairness does not
+force it to tick. TLC then reports `OrphanEventuallyKilled` as violated. The safety check still
+passes: the failure is only in the liveness property, so the fairness assumption is what the
+liveness result depends on.
+
+## Run it in real TLC
+
+You need Java 11 or newer and [tla2tools.jar](https://github.com/tlaplus/tlaplus/releases), the
+TLA+ tools 1.8.0. Put the jar, `OrphanCleanup.tla`, and the `.cfg` files you want in one folder,
+and run the commands from there. `OrphanCleanup.tla` already has the translation in place. Read the
+files here, or download them all as a zip, with a README that has the commands for every config:
+
+<SpecFiles set="orphan" />
+
+<AgentTip />
+
+<Code code={RUN_COMMANDS} />
+
+`pcal.trans` translates the PlusCal algorithm into TLA+ and writes it into the same file. `-nocfg`
+stops it from overwriting the `.cfg` you downloaded. The first run should end like this. The state
+labels may differ from the browser's trace, because TLC labels the environment's steps `EnvStep`:
+
+<Code code={RACE_OUTPUT} />
+
+| Config | Design | TLC 1.8.0 reports |
+| --- | --- | --- |
+| `OrphanCleanupRace.cfg` | re-check, no fix | assertion fails: 2,556 generated, 1,222 distinct, 524 on the queue |
+| `OrphanCleanupFixed.cfg` | re-check, epoch fence | no error: 29,643 generated, 9,066 distinct; four properties hold |
+| `OrphanCleanupFilter.cfg` | re-check, machine filter, separate re-reads | assertion fails: 5,361 generated, 2,401 distinct, 941 on the queue |
+| `OrphanCleanupFilterAtomic.cfg` | re-check, machine filter, one consistent re-read | no error: 28,716 generated, 8,846 distinct; four properties hold |
+| `OrphanCleanupGrace.cfg` | grace 2, bound 2 | assertion fails: 22,559 generated, 7,778 distinct, 3,662 on the queue |
+| `OrphanCleanupGraceEpoch.cfg` | grace 2, bound 2, epoch fence | same as `OrphanCleanupGrace.cfg` |
+| `OrphanCleanupGraceBounded.cfg` | grace 2, bound 1 | no error: 137,901 generated, 32,745 distinct; four properties hold |
+| `OrphanCleanupRecheck.cfg` | re-check, epoch, grace 2, bound 2 | no error: 343,364 generated, 75,856 distinct; four properties hold |
+| `OrphanCleanupRecheckNoGrace.cfg` | re-check, epoch, no grace, bound 2 | no error: 219,194 generated, 51,405 distinct; four properties hold |
+| `OrphanCleanupGraceOne.cfg` | grace 1, bound 0, `fair+` clock | no error: 29,375 generated, 8,841 distinct; four properties hold |
+
+TLC counts the clock's step once for each way its guard can hold. So "states generated" is higher
+than the number of distinct transitions when the clock can tick. The distinct states are not
+affected.
+
+Under plain `fair` on the clock, `OrphanCleanupGraceOne.cfg` reports `OrphanEventuallyKilled` as
+violated.
+
+## What the abstraction bought
+
+The full system has many more states than this model. The model was small enough to finish, and
+still held both bugs and the fixes. That is the real result here. A few decisions made it possible:
+
+- The race needs one container, one machine, one ownership move, and one creation during the scan.
+  The filter's failure needs the group to move away and back between two reads. Nothing else is
+  needed to show either.
+- The fence's asymmetry is the bug. Container reads are fenced, machine reads and the cloud kill are
+  not. The model states that asymmetry directly, so the fixes can be compared. Fencing the machine
+  reads only works when both records come from one consistent read, and the model shows the failure
+  when they don't. The epoch check doesn't depend on that.
+- The grace period is a timing assumption. Writing it as a bound on the snapshot's age turns it into
+  a checkable claim, and TLC shows exactly where it fails.
+
+What the model does not show: that the real system has no other bugs, or that the fenced design
+is correct once more groups and containers are added. For that, the model would need more pairs,
+and the checks would need to run on each one.

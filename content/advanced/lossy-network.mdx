@@ -1,0 +1,356 @@
+---
+title: Retries over a lossy network
+description: The counter as a service. A network that loses and reorders messages, a retry that counts twice, the idempotency key that fixes it, the expiry that breaks it again, and the fairness a "the reply eventually arrives" property needs.
+---
+
+import { AgentTip, ChapterQuestion } from '../../components/ChapterIntro.tsx'
+import { Callout } from 'nextra/components'
+import { Challenge } from '../../components/Challenge.tsx'
+import { Code } from '../../components/Code.tsx'
+import { Formula } from '../../components/Formula.tsx'
+import { NetCheck } from '../../components/NetCheck.tsx'
+import { NetLanes } from '../../components/NetLanes.tsx'
+import { NetOverview } from '../../components/NetOverview.tsx'
+import { SpecDiff } from '../../components/SpecDiff.tsx'
+import { SpecFiles } from '../../components/SpecFiles.tsx'
+import {
+  NET_ALGORITHM,
+  NET_ALGORITHM_KEY_WEAK,
+  NET_BOUND_CFG,
+  NET_CLIENT,
+  NET_DEFINE,
+  NET_NETWORK,
+  NET_RUN,
+  NET_SERVER_NAIVE,
+  NET_SET_IDIOM,
+} from '../../lib/lossy-network-sources.ts'
+
+# Retries over a lossy network
+
+<ChapterQuestion q="How do you model a network in TLA+?">
+  Messages get lost, delayed, duplicated, and reordered, and a client can't tell a slow reply from a
+  lost one. This chapter puts the shared counter behind a network, shows the standard ways to model
+  one, and what a retry does to the count.
+</ChapterQuestion>
+
+<NetOverview />
+
+This is the shared counter again, now behind a network. Two clients each ask a server to add 1. A
+client can't look at the server. It sends a request and waits for a reply, and if no reply comes, it
+sends the request again. That's a retry, and almost every networked system has them.
+
+The [counter's model](/counter/model) left retries out on purpose: "Nothing crashes, retries, or sends
+a request twice." This chapter puts them back. The model is small: two clients, one server, and a
+network that can lose messages. Every number on the page comes from TLC run on the downloadable specs.
+
+## The network is a variable
+
+Processes in a distributed system share no memory. They only send each other messages. TLA+ has no
+network built in, so you model it as a variable that holds the messages in flight, plus the rules for
+sending, receiving, and dropping them. The data structure and the rules together decide which failures
+can happen:
+
+| The network, and its rules | Reordering | Duplicates | Loss | Fits |
+| --- | --- | --- | --- | --- |
+| A set. Send adds a message; receive reads one and leaves it there | yes: any message can be received next | yes: a message can be received again | yes: a message may never be received | many protocols, Paxos among them |
+| A set. Send adds; receive takes the message out; a drop step takes one out | yes | only by sending again after the copy is gone: a set holds one copy | yes, by the drop step | this chapter |
+| A bag, a set that counts copies. Send adds a copy; receive takes one out | yes | yes: each send adds a copy, and a duplicate step can add more | only with a drop step | when copies in flight at once matter |
+| A sequence per channel. Send appends; receive takes only the head | no: receiving the head keeps the order | each send adds an entry, so a repeated send arrives twice; network duplication needs its own step | only with a drop step | an ordered channel |
+
+So the last column comes from the rules as much as the data. A sequence keeps order only because
+receive takes the head, and it holds two copies of a request that was sent twice. Loss and duplication
+by the network are steps you write. A TCP connection is like the last row with more guarantees: while
+the connection is up, it delivers the bytes in order, once, and does its own retransmission. That
+doesn't cover the application's retry. A client that times out and sends its request again, on the same
+connection or a new one, sends a new message, and the server receives both. That retry is this
+chapter's bug.
+
+The first row is the idiom to know. Receiving doesn't take the message out of the set, so one line gets
+you reordering, duplicates, and loss at once. The
+[Paxos spec in the TLA+ examples](https://github.com/tlaplus/Examples/blob/master/specifications/Paxos/Paxos.tla)
+is written this way:
+
+<Code code={NET_SET_IDIOM} />
+
+This chapter uses the second row. Taking a message out when it's received, and losing it in a separate
+step, makes two things visible: delivery that depends on a retry, and a receive step that the network
+keeps turning on and off. Checking liveness doesn't require this. The first row can state "every client
+eventually gets a reply" too, but there the answer depends on how fairness is attached. Fairness on one
+step that receives *some* message can be met by receiving the same message again and again, so it
+doesn't force every message through. Fairness on each message's own receive step does.
+
+The messages are records. `[type |-> "req", id |-> 1]` is a record with two fields, and `m.type` reads
+one. On sets, `\cup` is union, `\` takes elements out, and `{m \in msgs : m.type = "req"}` is the set of
+requests in `msgs`.
+
+## The model
+
+<Code code={NET_DEFINE} />
+
+`counter` is the server's count. `msgs` is the network. There are two clients, and each one's request
+id is its own number. Each client has a retry timer: timer 11 belongs to client 1, and timer 12 to
+client 2. `applied` is a *history variable*. It counts how many times the server has applied each
+request, nothing in the system reads it, and it's there so a property can say what happened. (`Bound`
+is for [Keeping it checkable](#keeping-it-checkable).)
+
+There are three properties:
+
+- `AppliedAtMostOnce`, an invariant: the server applies each request at most once. This is the one that
+  matters.
+- `NoExtraIncrements`, a weaker invariant: a bound on the total. The counter never exceeds the number of
+  clients that have asked. It can miss a request applied twice. Client 1 sends, the server applies it,
+  client 2 sends, client 1's timer resends, and the server applies request 1 again. The counter is 2 and
+  two clients have asked, so the bound holds, but `applied` is `<<2, 0>>`. TLC finds this state when you
+  ask it for one.
+- `EveryClientGetsAReply`, a temporal property: each client eventually gets its reply.
+
+The client sends its request once and then waits. The timer does the resending:
+
+<Code code={NET_CLIENT} />
+
+**Timeouts without clocks.** TLA+ has no time, so a timeout is a step that can happen any time the
+client is still waiting. That includes the moments when the reply is on its way. To the client, a slow
+reply and a lost one look the same, and the spec says so. If the request is still in flight, a resend
+changes nothing, because the set already holds it.
+
+The server receives any request in flight, in any order, and replies. The network loses any message,
+any time:
+
+<Code code={NET_SERVER_NAIVE} />
+
+<Code code={NET_NETWORK} />
+
+The server and the network never stop, so the spec has no final state where every process is done.
+When nothing can happen, that's the end of a run, not a bug, so the configs turn off TLC's
+[deadlock check](/counter/check#when-nothing-can-happen-next-deadlock) with `CHECK_DEADLOCK FALSE`.
+
+Two kinds of fairness appear: `fair+` on the client and the server, and `fair` on the timer. The network
+has none. They only matter for the last property, and the
+[section about it](#does-every-client-get-a-reply) explains them.
+
+## A retry counts twice
+
+<Challenge question="The server adds 1 for every request it receives. What is the shortest sequence of steps that makes the counter count one client's increment twice? Does a message have to be lost?">
+  Four steps, and nothing is lost. Client 1 sends its request. The server receives it, adds 1, and
+  sends the reply. Before the reply arrives, client 1's timer fires and resends the request. The server
+  receives it again and adds 1 again. The counter is 2, and only one client has asked.
+</Challenge>
+
+The story most people expect has a lost reply in it. Here it is, step by step. Switch the server to
+"Idempotency key" to see the fix from the next section do its job:
+
+<NetLanes />
+
+Now ask TLC. The lab runs TLC on each design. Each run shows TLC's own output, replayed, and your
+browser checks the same thing on its own copy of the model. Start with "Naive" and `AppliedAtMostOnce`:
+
+<NetCheck />
+
+TLC's counterexample is shorter than the story. It has four steps, and the network loses nothing:
+the timer fires while the reply is still in flight. A timeout is a guess. The client can't tell slow
+from lost, so any system with retries has to expect the same request twice.
+
+TLC stops at the first bad state: 40 states generated, 26 distinct, 13 left on the queue.
+`NoExtraIncrements` fails on the same trace, with the same counts. Stopping early matters here, because
+this spec has no end. Each resend that reaches the server adds 1, so the counter can keep growing, and
+so does the number of states. If the invariant held, the search would never finish.
+
+## Fix it: an idempotency key
+
+The request id becomes an idempotency key. The server keeps the ids it has applied in `seen`. A request
+whose id is already there gets the same reply, and the counter doesn't change:
+
+<SpecDiff before={NET_ALGORITHM.naive} after={NET_ALGORITHM.key} title="LossyNetwork.tla → LossyNetworkKey.tla" />
+
+Pick "Idempotency key" in the lab. `AppliedAtMostOnce` and `NoExtraIncrements` hold in every reachable
+state: 677 states generated, 169 distinct. In every state where both clients have their reply, the counter is exactly
+2. The retries make delivery *at least once*. The key makes the server apply each request *at most
+once*. Together they give an *exactly once* effect.
+
+The state space is finite now, too. The counter can't pass 2, `seen` holds at most both ids, and a
+resend of a request that is already in flight changes nothing.
+
+Two things in the spec are requirements on the code. The id has to stay the same across retries: the
+client picks it once, not per attempt. And the server applies the increment and records the id in one
+step. If the code does those in two separate writes, a crash between them is a new bug, the same shape
+as the one in [Stuck in a transition](/advanced/stuck-transition).
+
+## The catch: the table can't grow forever
+
+A real server can't keep every id forever, so entries expire. There is no clock in the spec, so an
+entry can expire at any time:
+
+<SpecDiff before={NET_ALGORITHM.key} after={NET_ALGORITHM.expiry} title="LossyNetworkKey.tla → LossyNetworkExpiry.tla" afterLabel="With expiry" />
+
+<Challenge question="Is it safe to let an entry expire at any time? If not, what does the shortest counterexample look like?">
+  No. Client 1 sends its request, and the server applies it and records id 1. The entry expires. The
+  reply still hasn't arrived, so client 1's timer resends the request. The server doesn't remember
+  id 1, so it applies the request again. That's five steps, and the counter is 2.
+</Challenge>
+
+Pick "Key, expiring" in the lab. TLC finds exactly that: `AppliedAtMostOnce` fails after five steps,
+with 98 states generated, 52 distinct, and 27 left on the queue. `NoExtraIncrements` fails on the same
+trace. In a real system this is a request that
+arrives after its key expired. A retry that waited long, or a copy stuck in a slow link, gets applied a
+second time.
+
+## Expire only when no copy can arrive
+
+The rule that makes expiry safe: an entry may expire only once its client has the reply, and no copy
+of its request is still in the network.
+
+<SpecDiff before={NET_ALGORITHM.expiry} after={NET_ALGORITHM.safe} title="LossyNetworkExpiry.tla → LossyNetworkSafeExpiry.tla" afterLabel="With safe expiry" />
+
+Pick "Key, safe expiry" in the lab. Both invariants hold: 1157 states generated, 289 distinct. When
+both clients have their reply, the counter is exactly 2.
+
+The server can't check this guard. It can't read the client's `pc`, and it can't look inside the
+network. The guard says what the rest of the system has to make true, and in this model no fixed expiry
+time makes it true on its own. A message can be delayed for any number of steps, and a client retries
+until it gets a reply. Fairness says the reply eventually arrives, not when. So an entry with a fixed
+time to live can still expire while a retry or a delayed copy is on its way. A version of the spec where
+an entry may expire only after three ticks of a clock still breaks `AppliedAtMostOnce`: send, apply,
+three ticks, expire, retry, apply again.
+
+A finite expiry time needs more from the system: a bound on how long a client keeps retrying, and a
+bound on how long a message can stay in the network. The expiry time then has to cover the two
+together, not each one separately. The last retry can be sent at the end of the retry window and
+still spend the whole delay bound in the network. So, counting both from when the server first
+applies the request, the time to live has to be longer than the retry window plus the longest
+time a message can be delayed. Or a protocol that rejects a request whose key has been retired, instead of applying it. Bounding
+retries changes the liveness guarantee, though. A client that gives up may never get a reply, so the
+property would become "every client gets a reply, or gives up".
+
+## Does every client get a reply?
+
+The last property is liveness:
+
+<Formula tex="\forall c \in \mathit{Clients} : \Diamond(\mathit{pc}[c] = \text{“Done”})" ascii={'EveryClientGetsAReply == \\A c \\in Clients : <>(pc[c] = "Done")'}>
+  `EveryClientGetsAReply`. Each client eventually gets its reply.
+</Formula>
+
+A network that may lose every message forever can stop this, whatever the clients do. So the spec
+needs an assumption about the network: a message that is sent again and again eventually gets through.
+That's called *fair loss*, and here it's written with strong fairness, the `fair+` from the
+[addendum on fairness](/counter/fairness).
+
+Plain `fair` isn't enough. It only forces a step that stays possible. The network keeps making the
+server's step impossible: the timer resends the request, and the network loses it before the server
+takes it. The step is possible only now and then, and `fair` doesn't care about that. `fair+` does: a
+step that is possible again and again eventually happens. The same goes for the client's step that
+receives the reply.
+
+The `fair+` is on the server's whole step, which receives *some* request. It doesn't say which one.
+In general that isn't enough to get every message served: a server with clients that keep sending new
+requests could serve some of them forever and never one in particular. Here it is enough, because the
+model is small. There are two clients, each sends one request, and a client stops resending once it has
+its reply. Once one client is done, its copies run out, and the server's step can only take the other
+request. A model with clients that keep sending would need fairness per message, for example strong
+fairness on receiving each request.
+
+<SpecDiff before={NET_ALGORITHM_KEY_WEAK} after={NET_ALGORITHM.key} title="Plain fair → fair+ on the client and the server" afterLabel="As in the spec" />
+
+In the lab, pick `EveryClientGetsAReply`, then try each fairness. TLC reports:
+
+| Fairness | `EveryClientGetsAReply` |
+| --- | --- |
+| As in the spec: `fair+` on the clients and the server, `fair` on the timers | holds |
+| Plain `fair` on the clients, the server, and the timers | fails: a step that receives a message is possible only now and then, between losses |
+| `fair+` on the server only | fails: the network keeps losing the reply before the client takes it |
+| `fair+` on the clients only | fails: the network keeps losing the request before the server takes it |
+| No fairness on the timers | fails: the request is lost, and nothing has to resend it |
+
+In every row the network itself stays unfair.
+
+So in this model both receiving steps need `fair+`, and the timer needs `fair`: the client has to keep
+retrying. The network has no fairness at all. Losing a message is something it may do, never something it must do.
+The results are the same for the key and the safe-expiry designs. Each check explores the whole graph
+first: 677 states generated and 169 distinct for the key, 1157 and 289 for safe expiry.
+
+TLC starts each run with a random seed, so a liveness counterexample from your own run can take a
+different path. The verdict and the counts don't change.
+
+## Keeping it checkable
+
+Retries can make a state space infinite. The naive and expiring designs have no end, because a resend
+can add 1 again. TLC still finds their invariant violations, because it stops at the first bad state.
+It can't verify a liveness property on them, because it can't finish the graph. It can still find a
+liveness counterexample early: TLC checks liveness from time to time on the part of the graph it has
+explored so far. With plain `fair`, it reports `EveryClientGetsAReply` violated on either design within
+seconds, and the counts differ from run to run. With the spec's fairness it finds no violation and keeps
+searching. The browser model only checks liveness on a finished graph, so the lab doesn't offer those
+two runs. That's a limit on run time, not a sign that the property holds.
+
+The key design stays finite for two reasons. A set holds one copy of each message, so resending a
+request that is in flight changes nothing. And the server's state is bounded: the counter stops at 2,
+and `seen` holds at most both ids.
+
+When a model doesn't stay finite on its own, bound it. One way is a retry budget: a variable that starts
+at a `MaxRetries` constant and counts down with each resend. (A constant can't count down itself.)
+Another is a state constraint. The specs define `Bound == counter <= 3`, and `LossyNetworkBound.cfg`
+names it:
+
+<Code code={NET_BOUND_CFG} />
+
+TLC doesn't explore past a state that breaks the constraint. On the naive spec, this config explores
+1655 states generated and 401 distinct, with depth 13, and stops with no error. There's no invariant in
+it on purpose. With `AppliedAtMostOnce` still in the config, TLC would stop at the first violation, after
+the same 40 states as before. A constraint limits what TLC explores. It proves nothing about the
+unbounded spec: a run that stays within the bound is only a check of the behaviors that do.
+
+A network partition doesn't need a model of its own either: it's messages between two groups being lost
+for a while.
+
+## Run it in real TLC
+
+You need Java 11 or newer. There are four specs, one per design, and four configs: one per invariant,
+one for the liveness property, and the bounded exploration. Read them here, or download them all as a zip with a README that
+has the commands:
+
+<SpecFiles set="lossy-network" />
+
+<AgentTip />
+
+<Code code={NET_RUN} />
+
+`pcal.trans` writes the translation into the same `.tla` file. `-nocfg` keeps it from overwriting the
+`.cfg` you downloaded. The results on TLC 1.8.0:
+
+| Spec | Config | TLC reports |
+| --- | --- | --- |
+| `LossyNetwork.tla` | `LossyNetworkOnce.cfg` | `AppliedAtMostOnce` violated: 40 generated, 26 distinct, 13 left on the queue |
+| `LossyNetworkKey.tla` | `LossyNetworkOnce.cfg` | no error: 677 generated, 169 distinct |
+| `LossyNetworkExpiry.tla` | `LossyNetworkOnce.cfg` | `AppliedAtMostOnce` violated: 98 generated, 52 distinct, 27 left on the queue |
+| `LossyNetworkSafeExpiry.tla` | `LossyNetworkOnce.cfg` | no error: 1157 generated, 289 distinct |
+| `LossyNetwork.tla` | `LossyNetwork.cfg` | `NoExtraIncrements` violated: 40 generated, 26 distinct, 13 left on the queue |
+| `LossyNetworkKey.tla` | `LossyNetwork.cfg` | no error: 677 generated, 169 distinct |
+| `LossyNetworkExpiry.tla` | `LossyNetwork.cfg` | `NoExtraIncrements` violated: 98 generated, 52 distinct, 27 left on the queue |
+| `LossyNetworkSafeExpiry.tla` | `LossyNetwork.cfg` | no error: 1157 generated, 289 distinct |
+| `LossyNetworkKey.tla` | `LossyNetworkLive.cfg` | no error: 677 generated, 169 distinct |
+| `LossyNetworkSafeExpiry.tla` | `LossyNetworkLive.cfg` | no error: 1157 generated, 289 distinct |
+| `LossyNetwork.tla` | `LossyNetworkBound.cfg` | no error: 1655 generated, 401 distinct, within the bound |
+
+TLC can't verify `LossyNetworkLive.cfg` on the naive or the expiring spec, because their state spaces
+are infinite: with the specs' fairness it keeps searching. To see a liveness counterexample, edit
+`LossyNetworkKey.tla`: change `fair+ process client` and `fair+ process server` to `fair process`,
+translate again with `pcal.trans -nocfg`, and run it with `LossyNetworkLive.cfg`. The lab shows the edit
+for each fairness variant, and TLC's raw output for every run it offers.
+
+## What to take away
+
+- A network is a variable that holds the messages in flight, plus rules for sending, receiving, and
+  dropping. Together they decide whether messages can be lost, duplicated, or reordered.
+- A timeout is a step that can happen at any time. A slow reply and a lost one are the same to the
+  client, so retries mean duplicates. TLC's shortest double count didn't lose anything.
+- At-least-once delivery plus an idempotent server gives an exactly-once effect. The key has to stay
+  the same across retries, and applying and recording it has to be one step.
+- Say what you mean per request. A bound on the total count can hold while one request is applied
+  twice; a history variable lets an invariant say "each request at most once".
+- Forgetting a key is a new race. Expire an entry only when no copy of its request can still arrive.
+  The spec states that rule without a clock. Making it true takes bounds on message delay and on
+  retries, or a protocol that rejects retired keys.
+- "The reply eventually arrives" needs an assumption about the network: fair loss. Here it's `fair+` on
+  the steps that receive messages, which is enough for two clients that each send one request.
+
+Next, [Stuck in a transition](/advanced/stuck-transition) looks at what a crash between two writes
+leaves behind. Or go back to the [advanced overview](/advanced).

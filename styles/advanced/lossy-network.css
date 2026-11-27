@@ -1,0 +1,301 @@
+/* Retries over a lossy network: the lanes widget and the checker lab. Prefix: ln-.
+   The lab reuses the TLC run look from cdc-cache.css (cr-). */
+
+.is-net {
+  --tc: var(--ink-2);
+  --tc-soft: var(--panel-2);
+}
+
+/* ---------- Lanes: client 1, the network, the server ---------- */
+
+.ln-controls,
+.ln-pickers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+
+.ln-pickers {
+  margin-bottom: 0.8rem;
+}
+
+.ln-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ln-count {
+  font-size: 0.85rem;
+  color: var(--ink-3);
+  margin-left: 0.2rem;
+}
+
+.ln-grid {
+  margin-top: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.ln-row {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) 5rem 7.6rem 5.4rem;
+  gap: 0.2rem 0.7rem;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+
+.ln-row.is-head {
+  border-top: 0;
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+  background: var(--panel-2);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.ln-row.is-head .t1 {
+  color: var(--t1);
+}
+
+.ln-row.is-head .t2 {
+  color: var(--t2);
+}
+
+.ln-row.is-bad {
+  background: color-mix(in srgb, var(--bad-soft) 60%, transparent);
+}
+
+.ln-n {
+  font-family: var(--x-font-mono);
+  color: var(--ink-3);
+}
+
+.ln-what {
+  display: flex;
+  align-items: baseline;
+  gap: 0.1rem 0.45rem;
+  min-width: 0;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.ln-what > span:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ln-who {
+  flex: none;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--tc, var(--line-2));
+  background: var(--tc-soft, var(--panel-2));
+  color: var(--tc, var(--ink-2));
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35rem;
+  white-space: nowrap;
+}
+
+.ln-cell {
+  min-width: 0;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.ln-cell b {
+  font-family: var(--x-font-mono);
+  color: var(--ink);
+}
+
+.ln-cell b.is-bad {
+  color: var(--bad);
+}
+
+.ln-seen {
+  display: block;
+  font-family: var(--x-font-mono);
+  font-size: 0.76rem;
+  color: var(--ink-3);
+}
+
+.ln-msgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.ln-msg {
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--tc);
+  background: var(--tc-soft);
+  color: var(--tc);
+  font-family: var(--x-font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3rem;
+  white-space: nowrap;
+}
+
+.ln-msg.is-lost {
+  --tc: var(--bad);
+  --tc-soft: var(--bad-soft);
+  text-decoration: line-through;
+  opacity: 0.75;
+  border-style: dashed;
+}
+
+.ln-empty {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+.ln-lanes .tvc-verdict {
+  margin-top: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .ln-row {
+    grid-template-columns: 1.4rem minmax(0, 1fr);
+  }
+
+  .ln-row.is-head {
+    display: none;
+  }
+
+  .ln-row > .ln-cell {
+    grid-column: 2;
+    display: flex;
+    gap: 0.4rem;
+    align-items: baseline;
+  }
+
+  /* On a phone the columns stack; name each value. */
+  .ln-row > .ln-cell::before {
+    content: attr(data-k);
+    min-width: 4.2rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+}
+
+/* ---------- The checker lab ---------- */
+
+.ln-note {
+  margin: 0.2rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}
+
+@media (min-width: 641px) {
+  .ln-run .ln-cols-4 .cr-row {
+    grid-template-columns: 1.8rem minmax(0, 1fr) 4.9rem 7.4rem 3.6rem 3.4rem;
+  }
+
+  .ln-run .ln-cols-5 .cr-row {
+    grid-template-columns: 1.8rem minmax(0, 1fr) 4.9rem 7.4rem 3.6rem 3.4rem 3.2rem;
+  }
+}
+
+.ln-run .cr-row {
+  padding-top: 0.15rem;
+  padding-bottom: 0.15rem;
+}
+
+.ln-run .cr-v {
+  min-height: 1.5rem;
+}
+
+.ln-run .cr-v code {
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+
+.ln-run .ln-clients code {
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* Long liveness counterexamples scroll inside the widget, so it still fits the window. */
+.ln-trace-scroll {
+  max-height: 10.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ln-run .cr-row.ln-in-loop {
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+
+.ln-loop {
+  margin: 0.35rem 0 0;
+  padding-left: 0.5rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--warn);
+}
+
+.ln-mine {
+  margin: 0.4rem 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-2);
+}
+
+.ln-run .ln-cmd {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.7rem;
+}
+
+.ln-runbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.ln-runbar .cr-search {
+  flex: 1 1 18rem;
+}
+
+.ln-run .cr-levels span {
+  width: 10px;
+}
+
+.ln-run .cr-search {
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+
+.ln-edit {
+  margin: 0 0 0.3rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.ln-edit code {
+  font-size: 0.92em;
+}
+
+.ln-edit code {
+  white-space: nowrap;
+}
+
+/* TLC's counts on one line. */
+.ln-run .cr-counts {
+  max-width: none;
+  font-size: 0.7rem;
+}

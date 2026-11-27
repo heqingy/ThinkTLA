@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "plugins": [],
+    "incremental": false
+  },
+  "include": ["./**/*.ts", "./**/*.tsx", "../components/**/*.tsx", "../components/**/*.ts", "../lib/**/*.ts", "../content/**/_meta.ts"],
+  "exclude": ["../lib/**/*.test.ts"]
+}

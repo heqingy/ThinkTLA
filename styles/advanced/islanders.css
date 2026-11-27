@@ -1,0 +1,209 @@
+/* Challenge: the blue-eyed islanders. Prefix: isl- */
+
+.isl {
+  --isl-blue: var(--t4);
+  --isl-brown: #8a5a2b;
+  --isl-1: var(--t1);
+  --isl-2: var(--t2);
+  --isl-3: var(--t3);
+  --isl-4: #be185d;
+}
+
+html.dark .isl,
+.dark .isl {
+  --isl-brown: #d4a373;
+  --isl-4: #f472b6;
+}
+
+.isl-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.isl-when {
+  font-size: 0.86rem;
+  color: var(--ink-2);
+}
+
+.isl-graph svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 46vh;
+}
+
+.isl-edge {
+  stroke-width: 2.2;
+  opacity: 0.55;
+  transition: opacity 0.25s;
+}
+
+.isl-edge.is-mine {
+  stroke-width: 3.4;
+  opacity: 0.95;
+}
+
+.isl-edge.is-gone {
+  opacity: 0.12;
+  stroke-dasharray: 4 4;
+}
+
+.isl-p1 { --isl-c: var(--isl-1); }
+.isl-p2 { --isl-c: var(--isl-2); }
+.isl-p3 { --isl-c: var(--isl-3); }
+.isl-p4 { --isl-c: var(--isl-4); }
+
+.isl-edge {
+  stroke: var(--isl-c);
+}
+
+.isl-world {
+  cursor: pointer;
+  transition: opacity 0.25s;
+}
+
+.isl-world rect {
+  fill: var(--panel);
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+}
+
+.isl-world:hover rect,
+.isl-world:focus-visible rect {
+  stroke: hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness));
+}
+
+.isl-world:focus-visible {
+  outline: none;
+}
+
+.isl-world.is-actual rect {
+  stroke: var(--ink);
+  stroke-width: 3;
+  fill: var(--panel-2);
+}
+
+.isl-world.is-gone {
+  opacity: 0.28;
+}
+
+.isl-world.is-gone rect {
+  stroke-dasharray: 4 3;
+}
+
+.isl-world.is-empty {
+  cursor: not-allowed;
+}
+
+.isl-eye.is-blue,
+.isl-dot.is-blue {
+  fill: var(--isl-blue);
+  background: var(--isl-blue);
+}
+
+.isl-eye.is-brown,
+.isl-dot.is-brown {
+  fill: var(--isl-brown);
+  background: var(--isl-brown);
+}
+
+.isl-set {
+  text-anchor: middle;
+  font: 500 11px var(--x-font-mono);
+  fill: var(--ink-2);
+}
+
+.isl-dot {
+  display: inline-block;
+  width: 0.62rem;
+  height: 0.62rem;
+  margin: 0 0.15rem 0 0.3rem;
+  border-radius: 50%;
+  vertical-align: -0.05rem;
+}
+
+.isl-key {
+  margin: 0.5rem 0 0.6rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+  max-width: none;
+}
+
+.isl-status {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.isl-row {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.25rem 0.55rem;
+  border-left: 3px solid var(--isl-c);
+  border-radius: 0 6px 6px 0;
+  background: var(--panel-2);
+  font-size: 0.86rem;
+}
+
+.isl-who {
+  font-weight: 600;
+  color: var(--isl-c);
+}
+
+.isl-st.is-knowsblue {
+  color: var(--isl-blue);
+  font-weight: 600;
+}
+
+.isl-st.is-knowsbrown {
+  color: var(--isl-brown);
+  font-weight: 600;
+}
+
+.isl-st.is-left {
+  color: var(--ink-3);
+}
+
+.isl-nights {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.86rem;
+  color: var(--ink-2);
+}
+
+.isl-nights li {
+  margin: 0 !important;
+  max-width: none;
+}
+
+.isl-night-n {
+  display: inline-block;
+  min-width: 4.5rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.isl-night-none {
+  color: var(--ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .isl-edge,
+  .isl-world {
+    transition: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .isl-row {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+}

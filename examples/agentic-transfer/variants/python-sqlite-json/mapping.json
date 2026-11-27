@@ -1,0 +1,54 @@
+{
+  "variant": "python-sqlite-json",
+  "version": 2,
+  "core": {
+    "Start": {"function": "start", "file": "core.py", "line": 51},
+    "CheckAndWithdraw": {"function": "check_and_withdraw", "file": "core.py", "line": 58},
+    "Deposit": {"function": "deposit", "file": "core.py", "line": 69},
+    "project": {"function": "project", "file": "core.py", "line": 24},
+    "reset": {"function": "reset", "file": "core.py", "line": 80}
+  },
+  "interfaces": {
+    "Store.atomically": {"function": "atomically", "file": "store.py", "line": 41},
+    "Store.read": {"function": "read", "file": "store.py", "line": 42},
+    "Tx.epoch": {"function": "epoch", "file": "store.py", "line": 29},
+    "Tx.set_epoch": {"function": "set_epoch", "file": "store.py", "line": 30},
+    "Tx.balance": {"function": "balance", "file": "store.py", "line": 31},
+    "Tx.set_balance": {"function": "set_balance", "file": "store.py", "line": 32},
+    "Tx.transfer": {"function": "transfer", "file": "store.py", "line": 33},
+    "Tx.put_transfer": {"function": "put_transfer", "file": "store.py", "line": 34},
+    "Tx.clear": {"function": "clear", "file": "store.py", "line": 35},
+    "Tx.append_event": {"function": "append_event", "file": "store.py", "line": 36},
+    "Tx.events": {"function": "events", "file": "store.py", "line": 37}
+  },
+  "adapters": {
+    "stores": [
+      {"store": "memory", "function": "MemoryStore", "file": "store.py", "line": 175},
+      {"store": "sqlite", "function": "SqliteStore", "file": "store.py", "line": 98}
+    ],
+    "transport": {"function": "make_handler", "file": "server.py", "line": 118},
+    "test_hooks": {"function": "/_test/step", "file": "server.py", "line": 162},
+    "service": {"function": "Service", "file": "server.py", "line": 29},
+    "gates": {
+      "withdraw-decision": {"function": "withdraw-decision", "file": "server.py", "line": 61},
+      "after-commit": {"function": "after-commit", "file": "server.py", "line": 46}
+    }
+  },
+  "variables": {
+    "balance": "SQLite accounts.balance for 'alice' and 'bob' (MemoryStore: its balance dict), read through Tx.balance",
+    "amount": "SQLite transfers.amount, read through Tx.transfer as Row.amount; 0 if there is no row for the id",
+    "ok": "SQLite transfers.ok (0/1, read as a bool) as Row.ok; false if there is no row for the id",
+    "pc": "SQLite transfers.phase as Row.phase: no row -> Start, started -> CheckAndWithdraw, checked -> Deposit, done -> Done (fixture only: decided -> CheckAndWithdraw)"
+  },
+  "fixtures": {
+    "read-then-debit": [
+      {"file": "core.py", "line": 98, "what": "Check stores the decision with phase decided and withdraws nothing"},
+      {"file": "core.py", "line": 109, "what": "Withdraw debits with no guard on the balance"},
+      {"file": "core.py", "line": 111, "what": "Withdraw reports the two steps as one CheckAndWithdraw event"},
+      {"file": "server.py", "line": 57, "what": "the service takes the fixture branch"},
+      {"file": "server.py", "line": 58, "what": "Check runs in its own atomic step"},
+      {"file": "server.py", "line": 59, "what": "the withdraw-decision gate sits between the two steps"},
+      {"file": "server.py", "line": 60, "what": "Withdraw runs in its own atomic step"}
+    ]
+  }
+}

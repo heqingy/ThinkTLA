@@ -1,0 +1,12 @@
+# Paths that never go into the reader's zip (gitignore syntax).
+evidence/build/
+__pycache__/
+*.pyc
+tla2tools.jar
+variants/*/bin/
+variants/*/target/
+variants/*/.venv/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

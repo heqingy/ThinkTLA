@@ -1,0 +1,443 @@
+/* Spec file viewer and zip download (components/SpecFiles.tsx). Prefix: sf- is taken by the single-file shell, so use spf-. */
+
+.spf {
+  margin: 1.25rem 0 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.spf-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-2);
+}
+
+.spf-title {
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.spf-count {
+  display: inline-block;
+  margin-left: 0.3rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-3);
+  vertical-align: 0.1em;
+}
+
+.spf-grow {
+  flex: 1;
+}
+
+.spf-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.spf .tla-btn {
+  flex: none;
+  white-space: nowrap;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.spf-body {
+  display: grid;
+  /* A narrow list, so the code gets most of the width. */
+  grid-template-columns: minmax(9.5rem, 12.5rem) minmax(0, 1fr);
+  /* One height for every file, so switching files doesn't move the page. */
+  height: 28rem;
+}
+
+.spf-list {
+  min-height: 0;
+  overflow: auto;
+  padding: 0.35rem;
+  border-right: 1px solid var(--line);
+}
+
+.spf-group {
+  padding: 0.55rem 0.55rem 0.2rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.spf-item:first-child .spf-group {
+  padding-top: 0.25rem;
+}
+
+.spf-tab {
+  display: block;
+  width: 100%;
+  padding: 0.35rem 0.55rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.spf-tab:hover {
+  background: var(--panel-2);
+}
+
+.spf-tab[aria-selected='true'] {
+  background: color-mix(in srgb, var(--tk-kw) 11%, var(--panel));
+  box-shadow: inset 3px 0 0 var(--tk-kw);
+  color: var(--ink);
+}
+
+.spf-tab:focus-visible {
+  outline: 2px solid hsl(var(--nextra-primary-hue, 232) var(--nextra-primary-saturation, 52%) var(--nextra-primary-lightness, 42%));
+  outline-offset: -2px;
+}
+
+.spf-tab-name {
+  display: block;
+  font-family: var(--x-font-mono);
+  font-variant-ligatures: none;
+  font-size: 0.8rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.spf-tab-note {
+  display: block;
+  margin-top: 0.05rem;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+
+.spf-tab-note code,
+.spf-file-note code {
+  font-family: var(--x-font-mono);
+  font-size: 0.95em;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.spf-view {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.spf-file {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem 0.4rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.spf-file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--x-font-mono);
+  font-variant-ligatures: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.spf-file-meta {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* On wide screens the note is already in the list; on phones the list hides notes. */
+.spf-file-note {
+  display: none;
+  margin: 0;
+  padding: 0.35rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.spf-code {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--panel-2);
+}
+
+.spf-code:focus-visible {
+  outline: 2px solid hsl(var(--nextra-primary-hue, 232) var(--nextra-primary-saturation, 52%) var(--nextra-primary-lightness, 42%));
+  outline-offset: -2px;
+}
+
+.spf-code .spf-figure {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+.spf-code .tla-gutter {
+  width: 2.6rem;
+}
+
+.spf-code pre {
+  font-size: 0.82rem;
+}
+
+.spf-msg {
+  margin: 0;
+  padding: 1rem;
+  font-size: 0.88rem;
+  color: var(--ink-3);
+}
+
+.spf-status {
+  margin: 0;
+  padding: 0 0.9rem;
+  font-size: 0.82rem;
+  color: var(--good);
+}
+
+.spf-status:not(:empty) {
+  padding: 0.45rem 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+/* Callouts already have padding and a tinted background: let the viewer sit flat in them. */
+.nextra-callout .spf,
+.sf-callout .spf {
+  margin: 0.9rem 0;
+}
+
+@media (max-width: 680px) {
+  .spf-body {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .spf-list {
+    display: flex;
+    gap: 0.25rem;
+    max-height: none;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .spf-item {
+    display: flex;
+    align-items: center;
+    flex: none;
+  }
+
+  .spf-group {
+    display: none;
+  }
+
+  .spf-tab {
+    white-space: nowrap;
+  }
+
+  .spf-tab[aria-selected='true'] {
+    box-shadow: inset 0 -3px 0 var(--tk-kw);
+  }
+
+  .spf-tab-note {
+    display: none;
+  }
+
+  .spf-file-note {
+    display: block;
+  }
+
+  .spf-code {
+    flex: none;
+    height: 22rem;
+  }
+
+  .spf-head,
+  .spf-file {
+    padding-left: 0.7rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .spf-file-meta {
+    display: none;
+  }
+}
+
+/* A prose link that opens a file in the viewer: styled like the file names in the list. */
+.spf-link {
+  font-family: var(--x-font-mono);
+  font-variant-ligatures: none;
+  font-size: 0.92em;
+}
+
+.spf {
+  /* Clear the sticky top bar in both builds. */
+  scroll-margin-top: 5rem;
+}
+
+.spf-link {
+  color: hsl(var(--nextra-primary-hue, 232) var(--nextra-primary-saturation, 52%) var(--nextra-primary-lightness, 42%));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- A whole example folder (FolderFiles) ---------- */
+
+.spf-dir {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: 100%;
+  margin-top: 0.15rem;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  font-family: var(--x-font-mono);
+  font-variant-ligatures: none;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.spf-dir:hover {
+  background: var(--panel-2);
+  color: var(--ink-2);
+}
+
+.spf-dir:focus-visible {
+  outline: 2px solid hsl(var(--nextra-primary-hue, 232) var(--nextra-primary-saturation, 52%) var(--nextra-primary-lightness, 42%));
+  outline-offset: -2px;
+}
+
+.spf-dir-caret {
+  width: 0.8rem;
+  font-family: var(--x-font-sans);
+  color: var(--ink-3);
+}
+
+.spf.is-folder .spf-title {
+  font-family: var(--x-font-mono);
+  font-variant-ligatures: none;
+}
+
+/* On phones the list becomes a strip; folder headings stay as small separators. */
+@media (max-width: 680px) {
+  .spf.is-folder .spf-dir {
+    flex: none;
+    width: auto;
+    margin-top: 0;
+    padding: 0.3rem 0.4rem !important;
+    white-space: nowrap;
+  }
+
+  .spf.is-folder .spf-tab {
+    padding-left: 0.55rem !important;
+  }
+}
+
+/* Long file names in a folder stay on one line, cut with an ellipsis (the full path is in the title). */
+@media (min-width: 681px) {
+  .spf.is-folder .spf-body {
+    grid-template-columns: minmax(10.5rem, 15rem) minmax(0, 1fr);
+  }
+}
+
+.spf.is-folder .spf-tab-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The folder name is longer than "Spec files": let the header wrap on phones. */
+@media (max-width: 480px) {
+  .spf.is-folder .spf-head {
+    flex-wrap: wrap;
+  }
+
+  .spf.is-folder .spf-head .spf-grow {
+    display: none;
+  }
+}
+
+/* The line a link pointed at. */
+.spf-code .tla-line.is-mark {
+  background: color-mix(in srgb, var(--warn-soft) 80%, transparent);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+
+.spf-code {
+  position: relative;
+}
+
+/* Full screen: the viewer fills the screen; the file list and the code each scroll. */
+.spf.blk-full {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+}
+
+.spf.blk-full .spf-body {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+.spf.blk-full .spf-code pre {
+  font-size: 0.9rem;
+}
+
+@media (max-width: 680px) {
+  .spf.blk-full .spf-body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .spf.blk-full .spf-view {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .spf.blk-full .spf-code {
+    flex: 1;
+    height: auto;
+  }
+}
+
+/* The file viewer's code pane scrolls both ways itself, so the file's <pre> doesn't. */
+.spf-code .spf-figure > pre {
+  overflow: visible;
+}

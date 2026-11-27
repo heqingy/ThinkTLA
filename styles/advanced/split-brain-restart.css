@@ -1,0 +1,437 @@
+/* Two controllers, one restart: the lab (checker + diffs) and the step-by-step timeline. */
+
+.sb-lab .sb-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  padding: 0.9rem 1rem 0;
+}
+
+.sb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.9rem 1rem 0;
+  align-items: start;
+}
+
+.sb-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sb-note {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.sb-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  table-layout: fixed;
+}
+
+.sb-matrix caption {
+  caption-side: top;
+  text-align: left;
+  padding: 0 0 0.4rem;
+  font-size: 0.78rem;
+  color: var(--ink-3);
+}
+
+.sb-matrix th,
+.sb-matrix td {
+  padding: 0.35rem 0.2rem;
+  text-align: center;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.sb-matrix thead th {
+  font-size: 0.72rem;
+  line-height: 1.25;
+  color: var(--ink-3);
+  overflow-wrap: normal;
+}
+
+.sb-matrix tbody th {
+  text-align: left;
+  color: var(--ink);
+  font-size: 0.8rem;
+  overflow-wrap: normal;
+}
+
+.sb-cell {
+  min-width: 2.1rem;
+  min-height: 2.1rem;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sb-cell.is-ok {
+  color: var(--good);
+  background: var(--good-soft);
+  border-color: transparent;
+}
+
+.sb-cell.is-bad {
+  color: var(--bad);
+  background: var(--bad-soft);
+  border-color: transparent;
+}
+
+.sb-cell.is-on {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.sb-cell:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.sb-lab .sb-console {
+  margin: 0;
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sb-verdict {
+  margin: 0.9rem 1rem 0;
+}
+
+.sb-lab .checker-note.is-block {
+  margin: 0.6rem 1rem 1rem;
+}
+
+/* ---------- Timeline ---------- */
+
+.sb-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.sb-count {
+  font-size: 0.82rem;
+  color: var(--ink-3);
+}
+
+.sb-tl {
+  margin: 0.9rem 1rem 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--panel);
+  min-width: 0;
+}
+
+.sb-tl-head,
+.sb-tl-row {
+  display: grid;
+  grid-template-columns: 3.4rem minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.sb-tl-head > span:first-child,
+.sb-tl-step {
+  white-space: nowrap;
+}
+
+.sb-who {
+  display: none;
+}
+
+.sb-tl-head {
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.78rem;
+  color: var(--ink-2);
+}
+
+.sb-tl-head > span,
+.sb-tl-lane {
+  padding: 0.45rem 0.55rem;
+  font-weight: 600;
+}
+
+.sb-tl-lane.t1,
+.sb-tl-lane.t2 {
+  color: var(--tc);
+}
+
+.sb-tl-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.sb-tl-rows > li {
+  margin: 0;
+  padding: 0;
+}
+
+.sb-tl-row {
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+}
+
+.sb-tl-row:last-child {
+  border-bottom: 0;
+}
+
+.sb-tl-step {
+  padding: 0.55rem 0.5rem;
+  font-family: var(--x-font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.sb-tl-cells {
+  min-width: 0;
+  padding: 0.4rem 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.sb-act {
+  display: block;
+  padding: 0.4rem 0.5rem;
+  border-radius: 7px;
+  border-left: 3px solid var(--tc, var(--ink-3));
+  background: var(--tc-soft, var(--panel-2));
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.sb-act.sb-handler {
+  --tc: var(--ink-3);
+  --tc-soft: var(--panel-2);
+}
+
+.sb-pend {
+  display: block;
+  padding: 0.3rem 0.45rem;
+  border: 1px dashed var(--tc, var(--ink-3));
+  border-radius: 7px;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.sb-tl-state {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  padding: 0.3rem 0.55rem 0.55rem 3.5rem;
+  font-size: 0.78rem;
+  color: var(--ink-2);
+}
+
+.sb-tl-state.is-bad {
+  color: var(--bad);
+}
+
+.sb-tl-part {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+/* The same chips as the opening diagram: task status, driver, worker. */
+.sb-chip {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border: 1px solid var(--ov-c);
+  border-radius: 999px;
+  background: var(--ov-soft);
+  color: var(--ov-c);
+  font-family: var(--x-font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35rem;
+  white-space: nowrap;
+}
+
+.sb-fail {
+  font-weight: 600;
+  color: var(--bad);
+}
+
+/* Compact controls: segmented buttons on desktop, native selects on phones. */
+.sb-selects {
+  display: none;
+  width: 100%;
+  gap: 0.5rem;
+  flex-direction: column;
+}
+
+.sb-select {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.sb-select > span {
+  flex: 0 0 5.2rem;
+}
+
+.sb-select select {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  padding: 0.4rem 0.5rem;
+}
+
+.sb-details summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+  padding: 0.2rem 0;
+}
+
+.sb-scroll {
+  min-width: 0;
+}
+
+@media (max-width: 520px) {
+  .sb-desk {
+    display: none;
+  }
+
+  .sb-selects {
+    display: flex;
+  }
+
+  .sb-scroll {
+    max-height: 9.5rem;
+    overflow: auto;
+  }
+
+  .sb-lab .sb-controls {
+    padding-top: 0.7rem;
+  }
+
+  .sb-grid {
+    padding-top: 0.6rem;
+    gap: 0.6rem;
+  }
+
+  .sb-verdict {
+    margin-top: 0.6rem;
+    font-size: 0.82rem;
+  }
+
+  .sb-console {
+    max-height: 8.5rem;
+    overflow: auto;
+  }
+
+  .sb-scroll figcaption,
+  .sb-lab .checker-note {
+    display: none;
+  }
+
+  .sb-col {
+    gap: 0.4rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .sb-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  /* Lanes stack under each step: the step number on the left, one lane per line. */
+  .sb-tl-head {
+    display: none;
+  }
+
+  .sb-tl-row {
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+  }
+
+  .sb-tl-cells {
+    grid-column: 2;
+    padding: 0.35rem 0.5rem;
+  }
+
+  .sb-tl-cells:empty {
+    display: none;
+  }
+
+  .sb-tl-step {
+    padding: 0.5rem 0.4rem;
+  }
+
+  .sb-tl-state {
+    grid-column: 2;
+    padding: 0.3rem 0.5rem 0.55rem;
+  }
+
+  .sb-who {
+    display: block;
+    margin-bottom: 0.15rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  .sb-pend .sb-who {
+    color: inherit;
+    opacity: 0.8;
+  }
+
+  .sb-matrix th,
+  .sb-matrix td {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .sb-matrix thead th {
+    font-size: 0.62rem;
+  }
+
+  .sb-matrix tbody th {
+    font-size: 0.74rem;
+  }
+
+  .sb-cell {
+    min-width: 1.8rem;
+    min-height: 1.8rem;
+  }
+}

@@ -1,0 +1,218 @@
+---
+title: 'Challenge: the blue-eyed islanders'
+description: A famous logic puzzle about knowledge. Formalize it yourself, then check one formalization in TLC and explore what each islander knows, night by night.
+---
+
+import { Callout } from 'nextra/components'
+import { Code } from '../../components/Code.tsx'
+import { CodeTour, Stop } from '../../components/CodeTour.tsx'
+import { Challenge } from '../../components/Challenge.tsx'
+import { AgentTip, ChapterQuestion } from '../../components/ChapterIntro.tsx'
+import { SpecFiles } from '../../components/SpecFiles.tsx'
+import { IslandersOverview } from '../../components/IslandersOverview.tsx'
+import { IslandersWorlds } from '../../components/IslandersWorlds.tsx'
+import { BLUE_EYES, BLUE_EYES_TLC } from '../../lib/islanders-sources.ts'
+
+# Challenge: the blue-eyed islanders
+
+<ChapterQuestion q="Can you write down what a perfect logician knows, and check it?">
+  This one is a challenge. The puzzle is famous, and the hard part isn't the islanders: it's
+  knowledge. Try to formalize it yourself before you look at the answer.
+</ChapterQuestion>
+
+<IslandersOverview />
+
+The puzzle, adapted from the version Terence Tao tells in
+[The blue-eyed islanders puzzle](https://terrytao.wordpress.com/2008/02/05/the-blue-eyed-islanders-puzzle/):
+
+- Everyone on an island sees everyone else's eyes but never their own, and nobody talks about eye
+  color.
+- Every islander has blue or brown eyes, and everyone knows those are the only two colors.
+- Anyone who learns that they have **blue** eyes must leave the island that night. (In Tao's
+  version, learning your own eye color of either kind has a consequence. Here only blue does.)
+- Departures happen at night, all at the same time, and everyone sees who has left by morning.
+- One day a visitor everyone trusts says, in front of everyone: "at least one of you has blue
+  eyes".
+- Everyone is a perfect logician. These rules, and everyone's logic, are *common knowledge*:
+  everyone knows them, everyone knows that everyone knows them, and so on, at every level.
+
+The islanders don't know how many of them have blue eyes. What happens next, and when?
+
+<Challenge question="Suppose 100 islanders have blue eyes. When do they leave?">
+  All 100 leave together, on night 100. For 1 blue-eyed islander it's clear: they see nobody else
+  with blue eyes, so the visitor means them, and they leave on night 1. With two, each sees one
+  blue-eyed islander and thinks: "If my eyes are brown, that person will leave on night 1." When
+  nobody leaves, each learns their own eyes are blue, and both leave on night 2. The same argument
+  climbs one step at a time; the precise version is under [What TLC says](#what-tlc-says).
+</Challenge>
+
+## Try it yourself first
+
+Write the spec before you read on. These five questions are the whole job. Each has a hint.
+
+1. **What is the state?** Eye colors never change. So what does change from night to night?
+   <details className="aside"><summary>Hint</summary>What people *know* changes. A world can be the set of people with blue eyes. Keep the set of worlds that are consistent with what happened in *public*: the announcement and who has left. Each islander also sees the others' eyes, so their own possibilities are the public worlds that agree with what they see.</details>
+2. **How do you write "p knows they have blue eyes"?**
+   <details className="aside"><summary>Hint</summary>p can't see their own eyes, so p can't tell apart two worlds that differ only in p's eyes. p knows a fact if it holds in every possible world that p can't tell from the actual one.</details>
+3. **What does the visitor's sentence change?** Anyone who can see a blue-eyed islander already knew it.
+   <details className="aside"><summary>Hint</summary>It removes one world from the public worlds, the one where nobody has blue eyes. It happens in front of everyone, so it becomes common knowledge, which no islander's private view can give them.</details>
+4. **What does one night change?**
+   <details className="aside"><summary>Hint</summary>The people who know leave, and everyone sees who left. Keep only the worlds where exactly the same people would have left.</details>
+5. **Which property is the puzzle's answer?**
+   <details className="aside"><summary>Hint</summary>With k blue-eyed islanders, nobody leaves before night k, and on night k exactly the blue-eyed ones leave. That fits in one line.</details>
+
+## One formalization
+
+Here is one way to write it. It's plain TLA+, with no PlusCal: the first spec in this guide written
+directly. Step through it; each stop explains the operators it introduces.
+
+<CodeTour code={BLUE_EYES} title="BlueEyes.tla, one part at a time" scroll>
+  <Stop lines="11-21" title="constants and variables">
+    `People` is the set of islanders, and `Announce` says whether the visitor speaks. Both are
+    fixed by a config file. `SUBSET People` is the set of all subsets of `People`: every possible
+    world. The four variables are the whole state. `blue` is the actual world, which never changes.
+    `W` is the set of worlds compatible with the *public* history: the announcement and who has
+    left. It is not what any one islander thinks is possible.
+  </Stop>
+  <Stop lines="23-29" title="knowledge">
+    `w \ {p}` is set difference: world `w` without islander `p`. Two worlds look the same to `p`
+    when they agree on everyone else. Islander `p`'s own alternatives are the worlds of `W` that
+    look the same to `p` as the actual world: `{v \in W : Looks(p, blue, v)}`. `\A v \in S : …`
+    means "for every `v` in `S`", and `=>` is "implies". So `KnowsBlue` reads: in every one of
+    `p`'s alternatives, `p` has blue eyes. `KnowsBrown` is "knows not blue", which is brown because
+    there are only two colors.
+  </Stop>
+  <Stop lines="31-34" title="who would leave">
+    `{p \in People \ left : …}` is the set of islanders who haven't left and satisfy the condition.
+    `Cardinality` comes from the `FiniteSets` module. The model stops one night after the last
+    possible departure.
+  </Stop>
+  <Stop lines="36-39" title="the initial state">
+    `Init` is a formula that a state must satisfy. `blue \in Worlds \ {{}}` lets the actual world be
+    any nonempty set, so TLC checks every nonempty eye coloring at once. The visitor's sentence is the
+    `IF`: it removes the empty world `{}` from `W`.
+  </Stop>
+  <Stop lines="41-48" title="one night">
+    `LET L == … IN` names the leavers for tonight. A primed variable, such as `left'`, is its value
+    in the next state, and `\cup` is union. The key line is `W'`. For each world, it asks who
+    *would* have left there, and keeps only the worlds where that is exactly who did leave.
+    Everyone saw the same departures, so this makes the observed history common knowledge. Private
+    observations aren't pooled, but public events can still reveal them: once the blue-eyed
+    islanders leave, `W` is just the actual world, and everyone knows every color. `UNCHANGED blue` says the eyes stay the
+    same.
+  </Stop>
+  <Stop lines="50-56" title="the spec">
+    `Done` lets the last state repeat, so TLC doesn't report a deadlock. `Next` is "a night, or the
+    end", with `\/` meaning "or". `[][Next]_vars` says every step is `Next` or changes nothing. On
+    its own that also allows the nights to never come: TLC finds a behavior that stutters in the
+    first state forever. `WF_vars(Night)` is weak fairness, as in the counter's
+    [addendum](/counter/fairness): if a night can happen, one eventually does.
+  </Stop>
+  <Stop lines="58-78" title="the properties">
+    `Answer` is the puzzle's answer in one line. It is an invariant: it says what holds after a
+    given number of nights. `EventuallyBlueLeft` says the nights do pass and the blue-eyed islanders
+    leave, and `<>` is "eventually". The others check details: no brown-eyed islander ever leaves;
+    with 2 or more blue-eyed islanders, everyone already knows someone has blue eyes; and
+    brown-eyed islanders learn their color exactly when the blue-eyed ones are gone.
+  </Stop>
+</CodeTour>
+
+## Explore the worlds
+
+Every number below is computed by the same model, in your browser. Pick the actual world, choose
+whether the visitor speaks, and step through the nights.
+
+<IslandersWorlds />
+
+<Challenge question="With 2 or more blue-eyed islanders, everyone already knows that someone has blue eyes. So what did the visitor add?">
+  Every level of "everyone knows". With k blue-eyed islanders, before the visitor speaks,
+  "everyone knows someone is blue" holds, "everyone knows that everyone knows it" holds, and so on
+  for k - 1 levels, but not for k levels. With 3, everyone sees at least 2 blue-eyed islanders, so
+  everyone knows that everyone sees at least 1. The visitor's sentence supplies all levels at once.
+  For k ≥ 2 that is no new fact about eye colors, only higher-order knowledge. For k = 1 it is a new
+  fact too.
+
+  In the explorer, look at the chain of edges from the actual world down to the empty world
+  `{ }`: islander a can't rule out world x, in which islander b can't rule out world y, and so on.
+  As long as that chain exists, "someone is blue" is not common knowledge. Switch to "No visitor":
+  the chain stays, and nobody ever leaves. TLC confirms it for every nonempty eye coloring:
+  `NobodyLeaves` holds, and so does `EveryoneKnowsSomeoneBlue`. A small extra spec confirms the
+  level count for 3, 4 and 5 islanders: k - 1 levels hold and k don't.
+</Challenge>
+
+<Challenge question="Can a brown-eyed islander ever leave? When do they learn their color?">
+  They never leave: `NoBrownLeaves` holds. They learn their color the morning after night k, the
+  night the blue-eyed islanders leave. The world where they also have blue eyes would have kept everyone
+  waiting one more night, so it is ruled out. `BrownLearns` says exactly that, and TLC checks it.
+</Challenge>
+
+## What TLC says
+
+| Config | What it checks | TLC reports |
+| --- | --- | --- |
+| `BlueEyes.cfg` | 3 islanders, the visitor speaks: `Answer`, `NoBrownLeaves`, `EveryoneKnowsSomeoneBlue`, `BrownLearns`, and `EventuallyBlueLeft` | no error: 42 states generated, 35 distinct, depth 5 |
+| `BlueEyes.cfg`, with `WF_vars(Night)` removed from `Spec` | the same | `EventuallyBlueLeft` violated: the first state, then stuttering forever |
+| `BlueEyesSilent.cfg` | 3 islanders, no visitor: `Answer` | violated: with one blue-eyed islander, nobody leaves on night 1. TLC stops after 8 states generated, 8 distinct |
+| `BlueEyesSilentNobody.cfg` | 3 islanders, no visitor: `NobodyLeaves`, `EveryoneKnowsSomeoneBlue`, `NoBrownLeaves` | no error: 42 states generated, 35 distinct, depth 5 |
+
+With `People = {1, 2, 3, 4}`, the two passing configs explore the whole state graph: 105 states
+generated and 90 distinct. With five islanders it's 248 and 217. The silent `Answer` check stops at
+its first violation, after 16 and 32 states. The graph is one chain per nonempty eye coloring, with
+one state for each day from 0 to the number of islanders plus one.
+
+What this establishes: TLC checks every nonempty actual coloring of these small islands
+exhaustively. That can expose a mistake in the model, but it isn't a proof for 100 islanders,
+which needs the induction. Here is the induction, in this model's terms. After d nights with no
+departures, for any d below k, the public worlds are exactly the worlds with more than d blue-eyed
+islanders. (A world with exactly d blue-eyed islanders would have seen them leave on night d.) So
+on the morning of night k, a blue-eyed islander's only alternatives are the actual world and the
+world where they are brown, which has k - 1 blue-eyed islanders and is gone. They know, and they
+leave. The browser tests check this statement for every coloring of 3, 4 and 5 islanders. This
+explicit model, which lists every subset of the islanders, can't run 100 islanders: there are
+2<sup>100</sup> worlds.
+
+<details className="aside">
+  <summary>Raw TLC output: without fairness, `EventuallyBlueLeft` violated</summary>
+  <Code code={BLUE_EYES_TLC.BlueEyesNoFairness} lang="text" />
+</details>
+
+<details className="aside">
+  <summary>Raw TLC output: no visitor, `Answer` violated</summary>
+  <Code code={BLUE_EYES_TLC.BlueEyesSilent} lang="text" />
+</details>
+
+<details className="aside">
+  <summary>Raw TLC output: the visitor speaks</summary>
+  <Code code={BLUE_EYES_TLC.BlueEyes} lang="text" />
+</details>
+
+The [TLA+ examples repository](https://github.com/tlaplus/Examples) has other puzzles, such as Die
+Hard, the prisoners and Einstein's riddle, but, as of November 2026, no blue-eyed islanders.
+
+## Run it in real TLC
+
+<SpecFiles set="islanders" />
+
+<AgentTip />
+
+<Code
+  lang="shell"
+  code={`java -jar tla2tools.jar -workers 1 -config BlueEyes.cfg BlueEyes.tla
+java -jar tla2tools.jar -workers 1 -config BlueEyesSilent.cfg BlueEyes.tla
+java -jar tla2tools.jar -workers 1 -config BlueEyesSilentNobody.cfg BlueEyes.tla`}
+/>
+
+## What to take away
+
+- **Knowledge is a set of possible worlds.** "p knows X" means X holds in every world p can't rule
+  out.
+- **A public announcement makes a fact common knowledge.** Common knowledge means everyone knows
+  it, everyone knows that everyone knows it, and so on at every level. A public announcement is one
+  way to get there, which is why a sentence everyone already knew still changes what happens.
+- **Model the observation, not the reasoning.** The spec never spells out the induction. It says
+  what each islander sees and what happens in public, and TLC works out the rest for small
+  islands.
+- **Say what makes time pass.** Without fairness the spec allows the nights to never come, and the
+  answer is only an invariant about what holds after each night.
+- **Plain TLA+ is short.** Sets, `\A`, `LET`, primes and `UNCHANGED` cover the whole puzzle: the
+  whole model, fairness included, fits on one screen.

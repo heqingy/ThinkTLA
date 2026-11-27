@@ -1,0 +1,1141 @@
+{
+  "variant": "rust-sqlite-protobuf",
+  "language": "rust",
+  "storage": "sqlite",
+  "encoding": "protobuf",
+  "recorded_at": "2026-11-24T01:35:11Z",
+  "platform": "Linux x86_64",
+  "tools": {
+    "python": "3.12.11",
+    "java": "openjdk version \"11.0.32\" 2026-07-21",
+    "tla2tools_sha256": "fdffef247f563ef6edbfd44958d2a82db79e7564e07cb673262d896353fa6713",
+    "tlc": "TLC2 Version 2026.11.19.180144 (rev: bc1b506)",
+    "cargo": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)"
+  },
+  "commands": [
+    "java -cp tla2tools.jar pcal.trans -nocfg WireTransferFixed.tla",
+    "java -XX:+UseParallelGC -jar tla2tools.jar -workers 1 -noGenerateSpecTE -cleanup -dump dot,actionlabels graph -config WireTransferFixedCheck.cfg WireTransferFixed.tla",
+    "cargo build --release --locked",
+    "cargo test --release --locked",
+    "target/release/transfer --port 48555 --data evidence/build/rust-sqlite-protobuf/mode-fixed/data --test-hooks --gate-url http://127.0.0.1:33161",
+    "target/release/transfer --port 32953 --data evidence/build/rust-sqlite-protobuf/mode-fixed/data --test-hooks --gate-url http://127.0.0.1:33161"
+  ],
+  "spec_copies": {
+    "checked": true,
+    "files": [
+      "WireTransfer.tla",
+      "WireTransferFixed.tla",
+      "WireTransfer.cfg",
+      "WireTransferInFlight.cfg"
+    ],
+    "equal": true
+  },
+  "model": {
+    "version": "TLC2 Version 2026.11.19.180144 (rev: bc1b506)",
+    "generated": 104,
+    "distinct": 61,
+    "depth": 7,
+    "edges": 96,
+    "stuttering": 7,
+    "result": "No error has been found"
+  },
+  "vectors": {
+    "counts": {
+      "states": 61,
+      "edges": 96,
+      "refusals": 284,
+      "failure_paths": 3
+    },
+    "fresh": true,
+    "problems": [],
+    "passed": true
+  },
+  "unit": {
+    "commands": [
+      "cargo test --release --locked"
+    ],
+    "stores": {
+      "memory": {
+        "edges": [
+          96,
+          96
+        ],
+        "failure_paths": [
+          3,
+          3
+        ],
+        "refusals": [
+          284,
+          284
+        ]
+      },
+      "sqlite": {
+        "edges": [
+          96,
+          96
+        ],
+        "failure_paths": [
+          3,
+          3
+        ],
+        "refusals": [
+          284,
+          284
+        ]
+      }
+    },
+    "problems": [],
+    "passed": true
+  },
+  "structure": {
+    "passed": true,
+    "problems": [],
+    "checked_places": 23,
+    "core_io": []
+  },
+  "modes": {
+    "fixed": {
+      "flags": [],
+      "conformance": {
+        "edges_passed": 96,
+        "edges_total": 96,
+        "summary": "96/96 edges of the bounded model",
+        "refused": 284,
+        "refused_total": 284,
+        "events_checked": true,
+        "failures": [],
+        "refuse_failures": [],
+        "passed": true
+      },
+      "scenarios": [
+        {
+          "name": "overlap-overdraft",
+          "about": "both transfers want 2 and both reach the decision before either withdraws",
+          "outcome": {
+            "passed": true,
+            "ok": [
+              false,
+              true
+            ],
+            "balances": {
+              "alice": 0,
+              "bob": 2
+            },
+            "expected": "exactly one accepted, balances {'alice': 0, 'bob': 2}",
+            "errors": []
+          },
+          "checks": {
+            "responses": [],
+            "outcome": [],
+            "events": [],
+            "final-state": [],
+            "gate": [],
+            "trace": [],
+            "monitor": [],
+            "runtime": []
+          },
+          "failed": [],
+          "gate": {
+            "armed": true,
+            "arrived": [
+              1,
+              2
+            ],
+            "timeouts": 0
+          },
+          "trace": {
+            "accepted": true,
+            "events": 6,
+            "tlc": "Model checking completed. No error has been found."
+          },
+          "runtime": {
+            "samples": 5,
+            "failed_samples": 0,
+            "available": true,
+            "violations": [],
+            "warnings": [],
+            "errors": [],
+            "held": true,
+            "event_state_violations": []
+          },
+          "recorded": {
+            "initial": {
+              "amount": [
+                0,
+                0
+              ],
+              "balance": {
+                "alice": 2,
+                "bob": 0
+              },
+              "ok": [
+                false,
+                false
+              ],
+              "pc": [
+                "Start",
+                "Start"
+              ]
+            },
+            "responses": {
+              "1": {
+                "id": 1,
+                "amount": 2,
+                "ok": false,
+                "phase": "done"
+              },
+              "2": {
+                "id": 2,
+                "amount": 2,
+                "ok": true,
+                "phase": "done"
+              }
+            },
+            "events": [
+              {
+                "n": 1,
+                "action": "Start",
+                "id": 1,
+                "seq": 1489,
+                "state": {
+                  "amount": [
+                    2,
+                    0
+                  ],
+                  "balance": {
+                    "alice": 2,
+                    "bob": 0
+                  },
+                  "ok": [
+                    false,
+                    false
+                  ],
+                  "pc": [
+                    "CheckAndWithdraw",
+                    "Start"
+                  ]
+                }
+              },
+              {
+                "n": 2,
+                "action": "Start",
+                "id": 2,
+                "seq": 1490,
+                "state": {
+                  "amount": [
+                    2,
+                    2
+                  ],
+                  "balance": {
+                    "alice": 2,
+                    "bob": 0
+                  },
+                  "ok": [
+                    false,
+                    false
+                  ],
+                  "pc": [
+                    "CheckAndWithdraw",
+                    "CheckAndWithdraw"
+                  ]
+                }
+              },
+              {
+                "n": 3,
+                "action": "CheckAndWithdraw",
+                "id": 2,
+                "seq": 1491,
+                "state": {
+                  "amount": [
+                    2,
+                    2
+                  ],
+                  "balance": {
+                    "alice": 0,
+                    "bob": 0
+                  },
+                  "ok": [
+                    false,
+                    true
+                  ],
+                  "pc": [
+                    "CheckAndWithdraw",
+                    "Deposit"
+                  ]
+                }
+              },
+              {
+                "n": 4,
+                "action": "Deposit",
+                "id": 2,
+                "seq": 1492,
+                "state": {
+                  "amount": [
+                    2,
+                    2
+                  ],
+                  "balance": {
+                    "alice": 0,
+                    "bob": 2
+                  },
+                  "ok": [
+                    false,
+                    true
+                  ],
+                  "pc": [
+                    "CheckAndWithdraw",
+                    "Done"
+                  ]
+                }
+              },
+              {
+                "n": 5,
+                "action": "CheckAndWithdraw",
+                "id": 1,
+                "seq": 1493,
+                "state": {
+                  "amount": [
+                    2,
+                    2
+                  ],
+                  "balance": {
+                    "alice": 0,
+                    "bob": 2
+                  },
+                  "ok": [
+                    false,
+                    true
+                  ],
+                  "pc": [
+                    "Deposit",
+                    "Done"
+                  ]
+                }
+              },
+              {
+                "n": 6,
+                "action": "Deposit",
+                "id": 1,
+                "seq": 1494,
+                "state": {
+                  "amount": [
+                    2,
+                    2
+                  ],
+                  "balance": {
+                    "alice": 0,
+                    "bob": 2
+                  },
+                  "ok": [
+                    false,
+                    true
+                  ],
+                  "pc": [
+                    "Done",
+                    "Done"
+                  ]
+                }
+              }
+            ],
+            "final": {
+              "amount": [
+                2,
+                2
+              ],
+              "balance": {
+                "alice": 0,
+                "bob": 2
+              },
+              "ok": [
+                false,
+                true
+              ],
+              "pc": [
+                "Done",
+                "Done"
+              ]
+            }
+          },
+          "warnings": [],
+          "seconds": 0.073,
+          "passed": true
+        },
+        {
+          "name": "overlap-both-fit",
+          "about": "both transfers want 1 and overlap; there is enough for both",
+          "outcome": {
+            "passed": true,
+            "ok": [
+              true,
+              true
+            ],
+            "balances": {
+              "alice": 0,
+              "bob": 2
+            },
+            "expected": "both accepted, balances {'alice': 0, 'bob': 2}",
+            "errors": []
+          },
+          "checks": {
+            "responses": [],
+            "outcome": [],
+            "events": [],
+            "final-state": [],
+            "gate": [],
+            "trace": [],
+            "monitor": [],
+            "runtime": []
+          },
+          "failed": [],
+          "gate": {
+            "armed": true,
+            "arrived": [
+              1,
+              2
+            ],
+            "timeouts": 0
+          },
+          "trace": {
+            "accepted": true,
+            "events": 6,
+            "tlc": "Model checking completed. No error has been found."
+          },
+          "runtime": {
+            "samples": 6,
+            "failed_samples": 0,
+            "available": true,
+            "violations": [],
+            "warnings": [],
+            "errors": [],
+            "held": true,
+            "event_state_violations": []
+          },
+          "recorded": {
+            "initial": {
+              "amount": [
+                0,
+                0
+              ],
+              "balance": {
+                "alice": 2,
+                "bob": 0
+              },
+              "ok": [
+                false,
+                false
+              ],
+              "pc": [
+                "Start",
+                "Start"
+              ]
+            },
+            "responses": {
+              "1": {
+                "id": 1,
+                "amount": 1,
+                "ok": true,
+                "phase": "done"
+              },
+              "2": {
+                "id": 2,
+                "amount": 1,
+                "ok": true,
+                "phase": "done"
+              }
+            },
+            "events": [
+              {
+                "n": 1,
+                "action": "Start",
+                "id": 1,
+                "seq": 1495,
+                "state": {
+                  "amount": [
+                    1,
+                    0
+                  ],
+                  "balance": {
+                    "alice": 2,
+                    "bob": 0
+                  },
+                  "ok": [
+                    false,
+                    false
+                  ],
+                  "pc": [
+                    "CheckAndWithdraw",
+                    "Start"
+                  ]
+                }
+              },
+              {
+                "n": 2,
+                "action": "Start",
+                "id": 2,
+                "seq": 1496,
+                "state": {
+                  "amount": [
+                    1,
+                    1
+                  ],
+                  "balance": {
+                    "alice": 2,
+                    "bob": 0
+                  },
+                  "ok": [
+                    false,
+                    false
+                  ],
+                  "pc": [
+                    "CheckAndWithdraw",
+                    "CheckAndWithdraw"
+                  ]
+                }
+              },
+              {
+                "n": 3,
+                "action": "CheckAndWithdraw",
+                "id": 2,
+                "seq": 1497,
+                "state": {
+                  "amount": [
+                    1,
+                    1
+                  ],
+                  "balance": {
+                    "alice": 1,
+                    "bob": 0
+                  },
+                  "ok": [
+                    false,
+                    true
+                  ],
+                  "pc": [
+                    "CheckAndWithdraw",
+                    "Deposit"
+                  ]
+                }
+              },
+              {
+                "n": 4,
+                "action": "Deposit",
+                "id": 2,
+                "seq": 1498,
+                "state": {
+                  "amount": [
+                    1,
+                    1
+                  ],
+                  "balance": {
+                    "alice": 1,
+                    "bob": 1
+                  },
+                  "ok": [
+                    false,
+                    true
+                  ],
+                  "pc": [
+                    "CheckAndWithdraw",
+                    "Done"
+                  ]
+                }
+              },
+              {
+                "n": 5,
+                "action": "CheckAndWithdraw",
+                "id": 1,
+                "seq": 1499,
+                "state": {
+                  "amount": [
+                    1,
+                    1
+                  ],
+                  "balance": {
+                    "alice": 0,
+                    "bob": 1
+                  },
+                  "ok": [
+                    true,
+                    true
+                  ],
+                  "pc": [
+                    "Deposit",
+                    "Done"
+                  ]
+                }
+              },
+              {
+                "n": 6,
+                "action": "Deposit",
+                "id": 1,
+                "seq": 1500,
+                "state": {
+                  "amount": [
+                    1,
+                    1
+                  ],
+                  "balance": {
+                    "alice": 0,
+                    "bob": 2
+                  },
+                  "ok": [
+                    true,
+                    true
+                  ],
+                  "pc": [
+                    "Done",
+                    "Done"
+                  ]
+                }
+              }
+            ],
+            "final": {
+              "amount": [
+                1,
+                1
+              ],
+              "balance": {
+                "alice": 0,
+                "bob": 2
+              },
+              "ok": [
+                true,
+                true
+              ],
+              "pc": [
+                "Done",
+                "Done"
+              ]
+            }
+          },
+          "warnings": [],
+          "seconds": 0.089,
+          "passed": true
+        },
+        {
+          "name": "sequential-refusal",
+          "about": "transfer 1 takes 2, then transfer 2 asks for 1 and is refused",
+          "outcome": {
+            "passed": true,
+            "ok": [
+              true,
+              false
+            ],
+            "balances": {
+              "alice": 0,
+              "bob": 2
+            },
+            "expected": "first only accepted, balances {'alice': 0, 'bob': 2}",
+            "errors": []
+          },
+          "checks": {
+            "responses": [],
+            "outcome": [],
+            "events": [],
+            "final-state": [],
+            "gate": [],
+            "trace": [],
+            "monitor": [],
+            "runtime": []
+          },
+          "failed": [],
+          "gate": {
+            "armed": false,
+            "arrived": [
+              1,
+              2
+            ],
+            "timeouts": 0
+          },
+          "trace": {
+            "accepted": true,
+            "events": 6,
+            "tlc": "Model checking completed. No error has been found."
+          },
+          "runtime": {
+            "samples": 3,
+            "failed_samples": 0,
+            "available": true,
+            "violations": [],
+            "warnings": [],
+            "errors": [],
+            "held": true,
+            "event_state_violations": []
+          },
+          "recorded": {
+            "initial": {
+              "amount": [
+                0,
+                0
+              ],
+              "balance": {
+                "alice": 2,
+                "bob": 0
+              },
+              "ok": [
+                false,
+                false
+              ],
+              "pc": [
+                "Start",
+                "Start"
+              ]
+            },
+            "responses": {
+              "1": {
+                "id": 1,
+                "amount": 2,
+                "ok": true,
+                "phase": "done"
+              },
+              "2": {
+                "id": 2,
+                "amount": 1,
+                "ok": false,
+                "phase": "done"
+              }
+            },
+            "events": [
+              {
+                "n": 1,
+                "action": "Start",
+                "id": 1,
+                "seq": 1501,
+                "state": {
+                  "amount": [
+                    2,
+                    0
+                  ],
+                  "balance": {
+                    "alice": 2,
+                    "bob": 0
+                  },
+                  "ok": [
+                    false,
+                    false
+                  ],
+                  "pc": [
+                    "CheckAndWithdraw",
+                    "Start"
+                  ]
+                }
+              },
+              {
+                "n": 2,
+                "action": "CheckAndWithdraw",
+                "id": 1,
+                "seq": 1502,
+                "state": {
+                  "amount": [
+                    2,
+                    0
+                  ],
+                  "balance": {
+                    "alice": 0,
+                    "bob": 0
+                  },
+                  "ok": [
+                    true,
+                    false
+                  ],
+                  "pc": [
+                    "Deposit",
+                    "Start"
+                  ]
+                }
+              },
+              {
+                "n": 3,
+                "action": "Deposit",
+                "id": 1,
+                "seq": 1503,
+                "state": {
+                  "amount": [
+                    2,
+                    0
+                  ],
+                  "balance": {
+                    "alice": 0,
+                    "bob": 2
+                  },
+                  "ok": [
+                    true,
+                    false
+                  ],
+                  "pc": [
+                    "Done",
+                    "Start"
+                  ]
+                }
+              },
+              {
+                "n": 4,
+                "action": "Start",
+                "id": 2,
+                "seq": 1504,
+                "state": {
+                  "amount": [
+                    2,
+                    1
+                  ],
+                  "balance": {
+                    "alice": 0,
+                    "bob": 2
+                  },
+                  "ok": [
+                    true,
+                    false
+                  ],
+                  "pc": [
+                    "Done",
+                    "CheckAndWithdraw"
+                  ]
+                }
+              },
+              {
+                "n": 5,
+                "action": "CheckAndWithdraw",
+                "id": 2,
+                "seq": 1505,
+                "state": {
+                  "amount": [
+                    2,
+                    1
+                  ],
+                  "balance": {
+                    "alice": 0,
+                    "bob": 2
+                  },
+                  "ok": [
+                    true,
+                    false
+                  ],
+                  "pc": [
+                    "Done",
+                    "Deposit"
+                  ]
+                }
+              },
+              {
+                "n": 6,
+                "action": "Deposit",
+                "id": 2,
+                "seq": 1506,
+                "state": {
+                  "amount": [
+                    2,
+                    1
+                  ],
+                  "balance": {
+                    "alice": 0,
+                    "bob": 2
+                  },
+                  "ok": [
+                    true,
+                    false
+                  ],
+                  "pc": [
+                    "Done",
+                    "Done"
+                  ]
+                }
+              }
+            ],
+            "final": {
+              "amount": [
+                2,
+                1
+              ],
+              "balance": {
+                "alice": 0,
+                "bob": 2
+              },
+              "ok": [
+                true,
+                false
+              ],
+              "pc": [
+                "Done",
+                "Done"
+              ]
+            }
+          },
+          "warnings": [],
+          "seconds": 0.065,
+          "passed": true
+        }
+      ],
+      "probes": [
+        {
+          "name": "api",
+          "passed": true,
+          "problems": [],
+          "observed": {
+            "invalid id": {
+              "status": 400,
+              "content_type": "application/json",
+              "body": "{\"error\":\"id and amount must be 1 or 2\"}"
+            },
+            "invalid amount": {
+              "status": 400,
+              "content_type": "application/json",
+              "body": "{\"error\":\"id and amount must be 1 or 2\"}"
+            },
+            "valid transfer": {
+              "status": 200,
+              "content_type": "application/x-protobuf",
+              "answer": {
+                "id": 1,
+                "amount": 1,
+                "ok": true,
+                "phase": "done"
+              }
+            },
+            "duplicate id": {
+              "status": 409,
+              "content_type": "application/json",
+              "body": "{\"error\":\"transfer 1 can't run Start now\"}"
+            },
+            "unknown test path": {
+              "status": 404,
+              "content_type": "application/json",
+              "body": "{\"error\":\"not found\"}"
+            },
+            "step with a bad action": {
+              "status": 400,
+              "content_type": "application/json",
+              "body": "{\"error\":\"action must be Start, CheckAndWithdraw or Deposit\"}"
+            },
+            "method OPTIONS": {
+              "status": "HTTP/1.1 404 Not Found",
+              "content_type": "application/json",
+              "body": "{\"error\":\"not found\"}"
+            },
+            "method M'ETH": {
+              "status": "HTTP/1.1 404 Not Found",
+              "content_type": "application/json",
+              "body": "{\"error\":\"not found\"}"
+            },
+            "storage error": {
+              "status": 500,
+              "content_type": "application/json",
+              "body": "{\"error\":\"storage: database is locked\"}"
+            }
+          }
+        },
+        {
+          "name": "stale-epoch",
+          "passed": true,
+          "problems": [],
+          "observed": {
+            "old request": "POST /transfers {id 1, amount 1}, held before its withdrawal",
+            "epochs": [
+              386,
+              387
+            ],
+            "new run": "reset, then Start(1, amount 2): 200",
+            "old request answered": "409 b'{\"error\":\"stale\"}'",
+            "state after": {
+              "amount": [
+                2,
+                0
+              ],
+              "balance": {
+                "alice": 2,
+                "bob": 0
+              },
+              "ok": [
+                false,
+                false
+              ],
+              "pc": [
+                "CheckAndWithdraw",
+                "Start"
+              ]
+            }
+          }
+        },
+        {
+          "name": "step-response",
+          "passed": true,
+          "problems": [],
+          "observed": {
+            "held": "Start(1, amount 2), after its commit",
+            "meanwhile": "Start(2, amount 1): 200",
+            "committed meanwhile": {
+              "amount": [
+                2,
+                1
+              ],
+              "balance": {
+                "alice": 2,
+                "bob": 0
+              },
+              "ok": [
+                false,
+                false
+              ],
+              "pc": [
+                "CheckAndWithdraw",
+                "CheckAndWithdraw"
+              ]
+            },
+            "answered": [
+              200,
+              {
+                "state": {
+                  "amount": [
+                    2,
+                    0
+                  ],
+                  "balance": {
+                    "alice": 2,
+                    "bob": 0
+                  },
+                  "ok": [
+                    false,
+                    false
+                  ],
+                  "pc": [
+                    "CheckAndWithdraw",
+                    "Start"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "transfer-response",
+          "passed": true,
+          "problems": [],
+          "observed": {
+            "held": "POST /transfers {id 1, amount 2}, after Deposit committed",
+            "meanwhile": "a reset: 200",
+            "committed meanwhile": {
+              "amount": [
+                0,
+                0
+              ],
+              "balance": {
+                "alice": 2,
+                "bob": 0
+              },
+              "ok": [
+                false,
+                false
+              ],
+              "pc": [
+                "Start",
+                "Start"
+              ]
+            },
+            "answered": "200 {'id': 1, 'amount': 2, 'ok': True, 'phase': 'done'}"
+          }
+        },
+        {
+          "name": "reset-response",
+          "passed": true,
+          "problems": [],
+          "observed": {
+            "held": "a reset, after it committed",
+            "meanwhile": "Start(1, amount 1): 200",
+            "committed meanwhile": {
+              "amount": [
+                1,
+                0
+              ],
+              "balance": {
+                "alice": 2,
+                "bob": 0
+              },
+              "ok": [
+                false,
+                false
+              ],
+              "pc": [
+                "CheckAndWithdraw",
+                "Start"
+              ]
+            },
+            "answered": {
+              "epoch": 392,
+              "state": {
+                "amount": [
+                  0,
+                  0
+                ],
+                "balance": {
+                  "alice": 2,
+                  "bob": 0
+                },
+                "ok": [
+                  false,
+                  false
+                ],
+                "pc": [
+                  "Start",
+                  "Start"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "failed": [],
+      "passed": true
+    }
+  },
+  "verdict": {
+    "fixed_passed": true,
+    "fixture_caught": null,
+    "controls_caught": null
+  },
+  "summary": "rust-sqlite-protobuf: vectors fresh (96 edges, 284 refusals, 3 failure paths) \u00b7 unit PASS: memory 96/96 edges, 284/284 refusals, 3/3 failure paths; sqlite 96/96 edges, 284/284 refusals, 3/3 failure paths \u00b7 structure ok \u00b7 fixed PASS: 96/96 edges of the bounded model, 284/284 disallowed steps refused, 3/3 scenarios, 5/5 probes",
+  "sources": {
+    "variants/rust-sqlite-protobuf/.gitignore": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368",
+    "variants/rust-sqlite-protobuf/Cargo.lock": "6c0122eed9278c7eaaf0150a5645d9b4953ec514016998c04d756ff88de8eda4",
+    "variants/rust-sqlite-protobuf/Cargo.toml": "27dc9a4c3246bca0ff11a683760f750cb74100772f52b296a5ab23e07f05c75f",
+    "variants/rust-sqlite-protobuf/README.md": "d155d2fa5aab8854260a8a0bc9ded4dc324b96e116bb0d18141d84cf7ce228f5",
+    "variants/rust-sqlite-protobuf/mapping.json": "d437ca3e856f4b0f452c46c685d92fdd884621b13dcd538a0cf9f65c30024eb5",
+    "variants/rust-sqlite-protobuf/src/core.rs": "1daf1655a36039cec40c8c272b5adc0203e285c97a8447e71fbce40b1ea48f94",
+    "variants/rust-sqlite-protobuf/src/lib.rs": "cde606a1c14fc7cef2473375217ca3ae26a75bfa980fc9f2737f883f334d9a68",
+    "variants/rust-sqlite-protobuf/src/main.rs": "b7b8b06586cb57c455054e200634507c68e0828c2beb9c9dd9220b23c3db4bc9",
+    "variants/rust-sqlite-protobuf/src/memory.rs": "918858a71bb43ed7a3212fc9c30cdb2f13d28cf8ff7249050384f890588e9915",
+    "variants/rust-sqlite-protobuf/src/service.rs": "5193c97cf8b81e847142cf7b70b663f62b3c3f942eab90cc4fbb77b0de5d9069",
+    "variants/rust-sqlite-protobuf/src/sqlite.rs": "5a73ef50599863531c3500fc233b81b098d1a3989e6cf3375724d375013481ba",
+    "variants/rust-sqlite-protobuf/src/store.rs": "049c0f404e32d867dc93c27e4790c64eebfadd6bee2505aca2fe99cbd8487a08",
+    "variants/rust-sqlite-protobuf/src/transfer.v1.rs": "5bc37627c52d0e3a8b6f90a6c5043b537e54018324a433eba047b6a0129ce4ac",
+    "variants/rust-sqlite-protobuf/tests/vectors.rs": "e183590f436df5089b2f290e96c314dde01709ea91bafa4c9ae9bfe05e9423cf",
+    "variants/rust-sqlite-protobuf/variant.json": "bc7fa964e464e048e076388ce7514bcb0d45b35a6eebde89549526703f9485c1",
+    "spec/AgentTransferTrace.cfg": "5ac918961cf2eb8972b437490db011f22766bf4d9208bf042e872ffc4319a264",
+    "spec/AgentTransferTrace.tla": "5e2a7f0fe13fad68cd408f4e28d417f924e0a320eccc432e6631a66901c8d6f4",
+    "spec/WireTransfer.cfg": "b12de06c04f021d63ac428d4fa58f40f83d3e01d7a754cf30ec8023cab068a02",
+    "spec/WireTransfer.tla": "9c469a548bb991c82bd800aba72e0ae96677c78164acd5229bacedc75c7b419d",
+    "spec/WireTransferFixed.tla": "2ada34bee7649f9ae73b3904488d16ea6359529baaffdfec9dd6e06a01927cf6",
+    "spec/WireTransferFixedCheck.cfg": "fe01d83dced45ca4d55d79bc3476f9f6658d8abf2000d3b0b7ac0688860cafb1",
+    "spec/WireTransferGraph.cfg": "883b89bfecd17907ed55e38851223a4757284b599baa68d5ed93e5cd091b72f8",
+    "spec/WireTransferInFlight.cfg": "e90a9f7a9ea1f51e732525a9088b754fa9be96ddd915817a957cb44712559b11",
+    "spec/vectors.json": "6d27f0b2bc9713f68b2c05de716904e260571aa6999ad8b1941646552c3deed1",
+    "tools/check.py": "63aeaefb12ee76452454cad049f87bf7d59301db4264a2d160e961ad226cc1c0",
+    "tools/client.py": "2e8cb7ab05c203dcf1440c7860f8b92d8f1eec9a88e4e05a9491b003f4f05da4",
+    "tools/fake_core.py": "ecfb6eba90211f59386a6dfa926c1c5db062e533761c6de5924e816ecf8531f1",
+    "tools/fake_server.py": "e861ec4a6f9e850d5e5acac044dfc6f4e7a84f47c17d83364ac056b6db97238c",
+    "tools/fake_store.py": "6600501a16beef3f6b2a16c76864fabc81a6adb9a4d7820ce66abceec3315963",
+    "tools/gate.py": "64c1e5c7e4807e8029b349ccfe2b9294c776c20a7c5f627a568089fc29876521",
+    "tools/gen_conformance.py": "658d2cca689c0e5e5351d6338a4e0e13f8ec1f1307a8051d849600bc4ce2b2cb",
+    "tools/gen_vectors.py": "6283d942209cababacc2197a5d774750229f61529e8ecc80c4e35a113919084e",
+    "tools/invariants.py": "df0172f86f4e4e94517f0bb47aacfb0f2b48e9323609ebce4ca49f7d8570db35",
+    "tools/probes.py": "5079ddee11bd3aca10dfebe9dac54d521496a92a2654edd1b749931fb7cb3cdd",
+    "tools/scenarios.py": "06bd1c226c682a3eac5b62fadc0663ecf5d2df87913f3ed8c348008d8550cb09",
+    "tools/selftest/mapping.json": "5947498a8069d680dcde676afecd57c1619d95d9e888dcd0179acb2d2e21592f",
+    "tools/selftest/test_vectors.py": "5d2a71c96c95b27a0cc284b43b22466dfe483c00afdd26480986a7156256542f",
+    "tools/selftest/variant.json": "1fc6ee4f967ddc88f6ef667d1c7c70cec5a1ce4d3c36d7d95a057882f01a2a92",
+    "tools/structure.py": "4170390ca9102237e0e61f4d07f8b8921f77ca4e8d553bf87bf9652692c34131",
+    "tools/tlc.py": "3f8189109dc829459eda4808628199b812f12c54b0838a5dcb0fafd98440badb",
+    "tools/trace2tla.py": "4d2659e32661635fe401cd9afc50c28442c5c890e24d3f502c9ec5698ba2c3c7",
+    "architecture.md": "6b371fa26fe379433897a00c477e2529e846c912ad8614eaa3786d280d584582",
+    "contract/transfer.proto": "598d317be825ba690613e1916db3593993b35e8f4b7ca7c851720e1983c2a182"
+  }
+}

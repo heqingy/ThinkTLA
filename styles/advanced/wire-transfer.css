@@ -1,0 +1,385 @@
+/* Wire transfer: the two widgets (WireTransferByHand, WireTransferGraph). Colors come from the shared tokens. */
+
+.wt-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.wt-controls-grow {
+  flex: 1 1 auto;
+}
+
+.wt-dim {
+  color: var(--ink-3);
+}
+
+.wt-note {
+  margin: 0.9rem 0 0;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* Balances */
+
+.wt-accounts {
+  display: grid;
+  grid-template-columns: 1fr minmax(7rem, 9rem) 1fr;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.wt-account {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+
+.wt-account-name {
+  color: var(--ink-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.wt-account-value {
+  color: var(--ink);
+  font-family: var(--x-font-mono);
+  font-size: 2.1rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.wt-account.is-neg {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.wt-account.is-neg .wt-account-value {
+  color: var(--bad);
+}
+
+.wt-flight {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.5rem;
+  text-align: center;
+}
+
+.wt-flight-label {
+  color: var(--ink-3);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.wt-flight-value {
+  min-width: 2.2rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--ink-3);
+  font-family: var(--x-font-mono);
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.wt-flight-value.is-on {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.wt-alarm {
+  margin: 0.9rem 0 0;
+  padding: 0.55rem 0.8rem;
+  border-left: 3px solid var(--bad);
+  border-radius: 6px;
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-size: 0.92rem;
+}
+
+.wt-alarm code {
+  font-family: var(--x-font-mono);
+  color: inherit;
+}
+
+/* Transfers */
+
+.wt-transfers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.wt-transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--tc);
+  border-radius: var(--radius);
+  background: var(--panel);
+  min-width: 0;
+}
+
+.wt-transfer h4 {
+  margin: 0;
+  color: var(--tc);
+  font-size: 0.95rem;
+}
+
+.wt-transfer .wt-status {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.88rem;
+}
+
+.wt-amt {
+  color: var(--ink-3);
+}
+
+.wt-steps {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+.wt-steps .wt-dim {
+  font-size: 0.88rem;
+}
+
+.wt-step {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 2.5rem;
+  text-align: left;
+  border-color: var(--tc);
+  color: var(--ink);
+}
+
+.wt-step:hover:not(:disabled) {
+  background: var(--tc-soft);
+  border-color: var(--tc);
+}
+
+/* Log */
+
+.wt-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 1rem 0 0.35rem;
+  color: var(--ink-2);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.wt-log {
+  margin: 0;
+  padding: 0.6rem 0.8rem 0.6rem 2.2rem;
+  max-height: 11rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--ink);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.wt-log li + li {
+  margin-top: 0.25rem;
+}
+
+/* State graph */
+
+.wt-graph-frame {
+  min-width: 0;
+}
+
+.wt-hover {
+  min-height: 1.6rem;
+  margin-top: 0.6rem;
+  color: var(--ink-2);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.wt-hover-id {
+  color: var(--ink);
+  font-family: var(--x-font-mono);
+  font-weight: 600;
+}
+
+.wt-console {
+  margin: 0.8rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--ink);
+  font-family: var(--x-font-mono);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.wt-ok {
+  color: var(--good);
+}
+
+.wt-err {
+  color: var(--bad);
+}
+
+/* Long and short labels: the desktop text is the long one. */
+.wt-short {
+  display: none;
+}
+
+/* Narrow screens: the two transfers sit side by side, the steps are compact, and the
+   initial state fits in about 780px at 390 wide. */
+
+@media (max-width: 600px) {
+  .wt-long {
+    display: none;
+  }
+
+  .wt-short {
+    display: inline;
+  }
+
+  .wt-hand .tla-lab-body {
+    padding: 0.7rem;
+  }
+
+  .wt-controls {
+    gap: 0.45rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .wt-controls .tla-seg {
+    flex: 1 1 auto;
+  }
+
+  .wt-controls .tla-seg button {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.82rem;
+  }
+
+  .wt-reset {
+    min-height: 2rem;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.82rem;
+  }
+
+  .wt-accounts {
+    grid-template-columns: 1fr minmax(4.5rem, 5.5rem) 1fr;
+    gap: 0.45rem;
+  }
+
+  .wt-account {
+    padding: 0.4rem 0.55rem;
+  }
+
+  .wt-account-value {
+    font-size: 1.5rem;
+  }
+
+  .wt-flight {
+    padding: 0.2rem;
+    gap: 0.25rem;
+  }
+
+  .wt-flight-label {
+    font-size: 0.72rem;
+  }
+
+  .wt-transfers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin-top: 0.7rem;
+  }
+
+  .wt-transfer {
+    gap: 0.35rem;
+    padding: 0.45rem 0.5rem;
+    border-left-width: 3px;
+  }
+
+  .wt-transfer h4 {
+    font-size: 0.86rem;
+  }
+
+  .wt-transfer .wt-status {
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+
+  .wt-steps {
+    gap: 0.3rem;
+  }
+
+  .wt-step {
+    min-height: 2rem;
+    padding: 0.25rem 0.45rem;
+    font-size: 0.78rem;
+    line-height: 1.25;
+  }
+
+  .wt-log-head {
+    margin-top: 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .wt-log {
+    max-height: 6.5rem;
+    padding: 0.4rem 0.6rem 0.4rem 1.8rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+
+  .wt-note {
+    margin-top: 0.5rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .wt-controls-grow {
+    display: none;
+  }
+}
+
+/* Formulas (the shared Formula block) sit in a wrapper so they wrap on narrow screens. */
+
+.wt-formula .formula-row {
+  flex-wrap: wrap;
+  min-height: 0;
+}
+
+.wt-formula .formula-tex {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.wt-formula .formula-ascii {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

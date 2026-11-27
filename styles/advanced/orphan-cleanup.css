@@ -1,0 +1,572 @@
+/* Cleaning up orphaned machines: the checker panel and the entities diagram. */
+
+.oc-check-grid,
+.oc-ent-body {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (min-width: 880px) {
+  .oc-check-grid {
+    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.oc-designs {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.oc-designs legend {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.oc-design {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  align-items: start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+  cursor: pointer;
+  background: var(--panel);
+}
+
+.oc-design:hover {
+  border-color: var(--line-2);
+}
+
+.oc-design.is-on {
+  border-color: var(--ink-2);
+  color: var(--ink);
+  background: var(--panel-2);
+}
+
+.oc-design input {
+  margin-top: 3px;
+}
+
+.oc-design:focus-within {
+  outline: 2px solid var(--t4);
+  outline-offset: 2px;
+}
+
+.oc-design-note {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+  grid-column: 1 / -1;
+}
+
+.oc-check-main {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.oc-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.oc-graph {
+  min-width: 0;
+  width: 100%;
+}
+
+.oc-too-big {
+  margin: 0;
+  padding: 12px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--radius);
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+
+.oc-console {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
+.oc-trace {
+  overflow: auto;
+  /* Long counterexamples scroll inside the widget instead of making it taller than the window. */
+  max-height: 13.5rem;
+  margin: 0;
+}
+
+.oc-trace thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+}
+
+.oc-code {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.oc-code > summary {
+  padding: 0.5rem 0.8rem;
+  cursor: pointer;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+
+.oc-code[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.oc-code .tla-code {
+  border: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.oc-trace table {
+  table-layout: auto;
+}
+
+.oc-trace-note {
+  margin: 6px 0 0;
+  padding: 0 12px 10px;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.oc-trace th,
+.oc-trace td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Long PlusCal lines wrap inside the checker instead of scrolling sideways. */
+.oc-check .tla-code code {
+  min-width: 0;
+}
+
+.oc-check .tla-line {
+  align-items: flex-start;
+}
+
+.oc-check .tla-src {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.oc-props {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.92rem;
+}
+
+.oc-props li.is-ok {
+  color: var(--good);
+}
+
+.oc-props li.is-bad {
+  color: var(--bad);
+}
+
+.oc-foot {
+  font-size: 0.82rem;
+  color: var(--ink-3);
+}
+
+/* Entities and views */
+
+.oc-ent-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 760px) {
+  .oc-ent-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.oc-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 12px;
+  min-width: 0;
+}
+
+.oc-card h4 {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.oc-replica {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--tc, var(--line-2));
+  border-radius: var(--radius);
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  color: var(--ink-2);
+  transition: background 0.4s ease;
+}
+
+.oc-replica.is-owner {
+  background: var(--tc-soft, var(--panel-2));
+  color: var(--ink);
+}
+
+.oc-replica-name {
+  font-weight: 600;
+}
+
+.oc-tag {
+  font-size: 0.85rem;
+}
+
+.oc-fine {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-3);
+}
+
+.oc-rec {
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  display: grid;
+  gap: 2px;
+  transition: border-color 0.3s ease;
+}
+
+.oc-rec.is-fenced {
+  border-style: dashed;
+  border-color: var(--warn);
+  background: repeating-linear-gradient(-45deg, transparent 0 8px, var(--warn-soft) 8px 10px);
+}
+
+.oc-rec-label {
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.oc-rec-value {
+  font-family: var(--x-font-mono);
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.oc-phys {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+
+.oc-state {
+  font-family: var(--x-font-mono);
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.oc-state.is-up {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.oc-state.is-down {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.oc-state.is-none {
+  background: var(--panel-2);
+  color: var(--ink-3);
+}
+
+.oc-kv {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  font-size: 0.92rem;
+}
+
+.oc-kv dt {
+  color: var(--ink-3);
+}
+
+.oc-kv dd {
+  margin: 0;
+  font-family: var(--x-font-mono);
+  color: var(--ink);
+  text-align: right;
+}
+
+.oc-ent-caption {
+  display: grid;
+  gap: 6px;
+  min-height: 4.5em;
+}
+
+.oc-step-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.oc-step-no {
+  color: var(--ink-3);
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+
+.oc-caption-text {
+  margin: 0;
+}
+
+.oc-bad {
+  margin: 0;
+  color: var(--bad);
+  font-family: var(--x-font-mono);
+  font-size: 0.9rem;
+}
+
+.oc-ent-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-replica,
+  .oc-rec {
+    transition: none;
+  }
+}
+
+/* Checker: compact design picker on narrow screens, bounded output, state readout. */
+
+.oc-pick {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.oc-select-wrap {
+  display: none;
+  gap: 4px;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+.oc-select-label {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.oc-select {
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 8px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  width: 100%;
+  min-width: 0;
+}
+
+.oc-select:focus-visible {
+  outline: 2px solid var(--t4);
+  outline-offset: 2px;
+}
+
+.oc-design-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.oc-readout {
+  min-height: 2.6em;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  font-family: var(--x-font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.oc-readout-lines {
+  display: grid;
+  gap: 1px;
+}
+
+.oc-console {
+  max-height: 8.5rem;
+  overflow: auto;
+}
+
+@media (max-width: 879px) {
+  /* Results scroll inside their own regions, so a run doesn't push the frame past a phone screen. */
+  .oc-trace {
+    max-height: 11rem;
+  }
+  /* Columns keep their words; the trace scrolls sideways inside its own box. */
+  .oc-trace table {
+    min-width: 460px;
+  }
+  .oc-console {
+    max-height: 6rem;
+  }
+  .oc-designs {
+    display: none;
+  }
+  .oc-select-wrap {
+    display: grid;
+  }
+  .oc-check-main {
+    gap: 10px;
+  }
+  /* The footer only restates that the counts match TLC; the chapter says so, and phones need the room. */
+  .oc-check .tla-lab-footer {
+    display: none;
+  }
+}
+
+/* Phones: the four entity panels in two columns, so the replay fits on one screen. */
+@media (max-width: 759px) {
+  .oc-ent-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  /* Replicas and database records span the width; physical state and the scan sit side by side. */
+  .oc-ent-grid > .oc-card:nth-child(1),
+  .oc-ent-grid > .oc-card:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+
+  .oc-ent-grid > .oc-card:nth-child(2) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .oc-ent-grid > .oc-card:nth-child(2) > h4,
+  .oc-ent-grid > .oc-card:nth-child(2) > :not(.oc-rec) {
+    grid-column: 1 / -1;
+  }
+
+  .oc-card {
+    padding: 8px 10px;
+  }
+
+  .oc-card h4 {
+    margin-bottom: 4px;
+    font-size: 0.7rem;
+  }
+
+  .oc-replica {
+    padding: 4px 8px;
+    margin-bottom: 4px;
+  }
+
+  .oc-rec {
+    margin-bottom: 0;
+    padding: 6px 8px;
+  }
+
+  .oc-rec-value {
+    font-size: 0.9rem;
+  }
+
+  .oc-rec-label,
+  .oc-fine {
+    font-size: 0.72rem;
+  }
+
+  /* Physical state and the scan span the width too, laid out in rows. */
+  .oc-ent-grid > .oc-card:nth-child(3),
+  .oc-ent-grid > .oc-card:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+
+  .oc-ent-grid > .oc-card:nth-child(3) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 14px;
+  }
+
+  .oc-ent-grid > .oc-card:nth-child(3) > h4 {
+    grid-column: 1 / -1;
+  }
+
+  .oc-phys {
+    align-items: center;
+    padding: 1px 0;
+    font-size: 0.82rem;
+  }
+
+  .oc-ent-grid > .oc-card:nth-child(4) .oc-kv {
+    gap: 1px 8px;
+    font-size: 0.78rem;
+  }
+
+  .oc-kv dd {
+    white-space: nowrap;
+  }
+}
+
+/* The fence in the opening diagram (OrphanOverview): a gate on the container reads. */
+.oc-ov-fence rect {
+  fill: var(--ink-2);
+}
+
+.oc-ov-fence text {
+  text-anchor: middle;
+  font: 700 12px var(--x-font-sans);
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}

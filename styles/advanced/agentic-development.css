@@ -1,0 +1,1470 @@
+/* Agentic development with TLA+: the chapter widgets. Prefix: ag- */
+
+/* ---------- The race, animated (RaceAnimation) ---------- */
+
+.ag-race {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ag-race-lanes {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ag-race-lane {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.ag-race-who {
+  min-width: 6.5rem;
+  font-weight: 600;
+  color: var(--tc);
+}
+
+.ag-race-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 !important;
+  padding: 0;
+  list-style: none;
+}
+
+.ag-race-step {
+  margin: 0 !important;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  color: var(--ink-3);
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.ag-race-step.is-next {
+  border-color: var(--tc);
+  border-style: dashed;
+  color: var(--tc);
+}
+
+.ag-race-step.is-done {
+  border-color: var(--tc);
+  background: var(--tc-soft);
+  color: var(--tc);
+}
+
+.ag-race-log {
+  margin: 0 !important;
+  padding-left: 1.2rem;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+
+.ag-race-log li {
+  margin: 0.1rem 0 !important;
+}
+
+.ag-race-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ag-race-verdict {
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.ag-race-verdict.is-ok {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.ag-race-verdict.is-bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-race-step {
+    transition: none;
+  }
+}
+
+/* Revision 2: the balances, and each change as it happens. */
+.ag-race-accounts {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.ag-race-acct {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-width: 9rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.ag-race-acct-name {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.ag-race-acct-bal {
+  font-family: var(--x-font-mono);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--ink);
+  animation: ag-pop 0.5s ease;
+}
+
+.ag-race-acct.is-changed {
+  border-color: var(--warn);
+}
+
+.ag-race-acct.is-neg .ag-race-acct-bal {
+  color: var(--bad);
+}
+
+.ag-race-acct-delta {
+  font-family: var(--x-font-mono);
+  font-size: 0.8rem;
+  color: var(--warn);
+}
+
+.ag-race-amt {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--ink-3);
+}
+
+@keyframes ag-pop {
+  from {
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-race-acct-bal {
+    animation: none;
+  }
+}
+
+/* Revision 3: money in flight, and one compact figure. */
+.ag-race.is-r3 {
+  gap: 0.6rem;
+}
+
+.ag-race-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ag-race.is-r3 .tla-seg {
+  width: auto;
+}
+
+.ag-race-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.4rem;
+}
+
+.ag-race-flow .ag-race-acct {
+  min-width: 0;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+  row-gap: 0;
+}
+
+.ag-race-arrow {
+  align-self: center;
+  color: var(--ink-3);
+}
+
+.ag-race-flight {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px dashed var(--line-2);
+  border-radius: 10px;
+  color: var(--ink-3);
+  font-size: 0.85rem;
+}
+
+.ag-race-flight.is-on {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.ag-race-coins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.ag-race-coin {
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--tc-soft);
+  color: var(--tc);
+  font-family: var(--x-font-mono);
+  font-weight: 600;
+  animation: ag-pop 0.5s ease;
+}
+
+.ag-race-coin small {
+  font-family: var(--x-font-sans);
+  font-weight: 400;
+}
+
+.ag-race-sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.ag-race-sums .is-ok {
+  color: var(--good);
+}
+
+.ag-race-sums .is-bad {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.ag-race.is-r3 .ag-race-lane {
+  gap: 0.5rem;
+}
+
+.ag-race.is-r3 .ag-race-step {
+  padding: 0.05rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+.ag-race-now {
+  min-height: 2.6em;
+  margin: 0;
+  padding: 0.4rem 0.65rem;
+  border-radius: 8px;
+  background: var(--panel-2);
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+.ag-race-now.is-ok {
+  background: var(--good-soft);
+  color: var(--good);
+  font-weight: 600;
+}
+
+.ag-race-now.is-bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .ag-race-flow {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ag-race-flow .ag-race-arrow {
+    display: none;
+  }
+
+  .ag-race-flight {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+
+  .ag-race.is-r3 .ag-race-who {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-race-coin {
+    animation: none;
+  }
+}
+
+/* ---------- Shared ---------- */
+
+.ag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.ag-loading,
+.ag-none {
+  margin: 0.5rem 0;
+  color: var(--ink-3);
+  font-size: 0.9rem;
+}
+
+.ag-mono {
+  font-family: var(--x-font-mono);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.ag-loc {
+  font-family: var(--x-font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.ag-who {
+  display: inline-block;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--tc);
+  background: var(--tc-soft);
+  color: var(--tc);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35rem;
+  white-space: nowrap;
+}
+
+.ag-excerpt {
+  margin: 0;
+}
+
+.ag-excerpt pre {
+  max-height: 22rem;
+  overflow: auto;
+}
+
+.ag-excerpt .tla-gutter {
+  width: 2.6rem;
+}
+
+.ag-excerpt pre {
+  font-size: 0.8rem;
+}
+
+.ag-excerpt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+
+.ag-excerpt-lines {
+  color: var(--ink-3);
+}
+
+/* ---------- AgenticJourney ---------- */
+
+.ag-stops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ag-stop {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--panel);
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.ag-stop[aria-checked='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--panel);
+}
+
+.ag-says {
+  margin: 0.55rem 0;
+  font-size: 0.92rem;
+  color: var(--ink-2);
+}
+
+.ag-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.ag-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.ag-tab[aria-selected='true'] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ag-tab-n {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--panel-2);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+.ag-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.ag-pane {
+  min-width: 0;
+}
+
+.ag-builds {
+  margin-bottom: 0.4rem;
+}
+
+.ag-mapped {
+  margin: 0 0 0.4rem;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.ag-mapped-k {
+  color: var(--ink-3);
+}
+
+/* The widget decides by its own width, not the window's: in the page column it shows one pane
+   at a time; in full screen (or any frame at least 880px wide) the artifact and the code sit side
+   by side, so the Code tab isn't needed. */
+.ag-journey .tla-lab-body {
+  container: agj / inline-size;
+}
+
+.ag-wide-hint {
+  font-size: 0.78rem;
+  color: var(--ink-3);
+  margin-left: auto;
+  align-self: center;
+}
+
+@container agj (min-width: 880px) {
+  .ag-tab.is-code-tab,
+  .ag-wide-hint {
+    display: none;
+  }
+}
+
+@container agj (max-width: 879px) {
+  .ag-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ag-panes:not(.is-code) .ag-pane-code,
+  .ag-panes.is-code .ag-pane-left {
+    display: none;
+  }
+}
+
+.ag-revs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ag-prompt {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--warn);
+  border-radius: 0 8px 8px 0;
+  background: var(--panel-2);
+  font-size: 0.9rem;
+}
+
+.ag-prompt p {
+  margin: 0;
+}
+
+.ag-prompt-k {
+  font-weight: 600;
+}
+
+.ag-prompt .ag-fit {
+  margin-top: 0.25rem;
+  font-size: 0.82rem;
+  color: var(--ink-3);
+}
+
+/* The animation at its own size; a revision that doesn't fit scrolls here, as it would have on the page. */
+.ag-rev-stage {
+  max-height: 30rem;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px dashed var(--line-2);
+  border-radius: 10px;
+}
+
+/* ---------- AgenticImplMatrix ---------- */
+
+.ag-made,
+.ag-recorded {
+  margin: 0 0 0.5rem;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+
+.ag-recorded {
+  margin: 0.6rem 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.ag-map {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.ag-map-row {
+  display: grid;
+  grid-template-columns: 10.5rem minmax(10rem, 0.9fr) minmax(0, 1.6fr);
+  gap: 0.75rem;
+  padding: 0.45rem 0.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.86rem;
+  align-items: baseline;
+}
+
+.ag-map-row.is-head {
+  border-top: 0;
+  background: var(--panel-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.ag-action {
+  font-weight: 600;
+}
+
+.ag-atomic {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.ag-cells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0.65rem 0 0 !important;
+  padding: 0;
+  list-style: none;
+}
+
+.ag-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0 !important;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.ag-cell-k {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+.ag-cell-v {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.ag-cell.is-ok .ag-cell-v {
+  color: var(--good);
+}
+
+.ag-cell.is-bad .ag-cell-v {
+  color: var(--bad);
+}
+
+.ag-cell .spf-link {
+  font-family: inherit;
+  font-size: inherit;
+  text-decoration: none;
+}
+
+@media (max-width: 720px) {
+  .ag-map-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.15rem;
+  }
+
+  .ag-map-row.is-head {
+    display: none;
+  }
+
+  .ag-cells {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- AgenticReplay ---------- */
+
+.ag-replay-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+
+.ag-replay-what {
+  margin: 0.6rem 0;
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+
+.ag-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ag-count {
+  font-size: 0.85rem;
+  color: var(--ink-3);
+}
+
+.ag-events {
+  margin: 0.6rem 0 0 !important;
+  padding: 0;
+  list-style: none;
+}
+
+.ag-ev {
+  display: grid;
+  grid-template-columns: 1.4rem minmax(12.5rem, 2fr) 2.8rem 2.8rem 3.6rem minmax(0, 1.5fr);
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  max-width: none;
+  margin: 0 !important;
+  padding: 0.28rem 0.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+.ag-ev.is-head {
+  border-top: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.ag-ev.is-bad {
+  background: color-mix(in srgb, var(--bad-soft) 60%, transparent);
+  border-radius: 6px;
+}
+
+.ag-ev.is-unchecked {
+  opacity: 0.55;
+}
+
+.ag-ev-n {
+  font-family: var(--x-font-mono);
+  color: var(--ink-3);
+}
+
+.ag-ev-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.4rem;
+}
+
+.ag-ev-step code {
+  font-size: 0.8rem;
+}
+
+.ag-ev-ok {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+.ag-ev-v {
+  font-family: var(--x-font-mono);
+  text-align: center;
+  border-radius: 6px;
+}
+
+.ag-ev-v.is-changed {
+  background: var(--panel-2);
+  font-weight: 600;
+}
+
+.ag-ev-v.is-neg {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.ag-ev-v.is-flight {
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.ag-ev-verdict {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.ag-ev.is-bad .ag-ev-verdict {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.ag-verdict {
+  margin-top: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+
+.ag-verdict p,
+.ag-verdict ul {
+  margin: 0.25rem 0 !important;
+}
+
+.ag-verdict.is-ok {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.ag-verdict.is-bad {
+  background: var(--bad-soft);
+  color: var(--ink);
+}
+
+.ag-verdict.is-bad strong,
+.ag-verdict.is-bad > p:first-child code {
+  color: var(--bad);
+}
+
+.ag-raw summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+}
+
+.ag-raw pre {
+  max-height: 14rem;
+  overflow: auto;
+  margin: 0.4rem 0 0;
+  padding: 0.5rem;
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.ag-outcome {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+@media (max-width: 640px) {
+  .ag-ev {
+    grid-template-columns: 1.4rem minmax(0, 1fr) 2.4rem 2.4rem 2.8rem;
+  }
+
+  .ag-ev-step {
+    min-width: 0;
+  }
+
+  .ag-ev-verdict {
+    grid-column: 2 / -1;
+  }
+
+  .ag-ev.is-head > span:last-child {
+    display: none;
+  }
+}
+
+/* ---------- AgenticPrompts and the findings ---------- */
+
+.ag-prompt-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.ag-prompt-text {
+  max-height: 22rem;
+  overflow: auto;
+  border-radius: 8px;
+}
+
+.ag-prompt-text .tla-code {
+  margin: 0;
+}
+
+.ag-prompt-text pre {
+  white-space: pre-wrap;
+  font-size: 0.8rem;
+}
+
+.ag-findings {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.ag-finding {
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.ag-finding.is-slot {
+  border-style: dashed;
+}
+
+.ag-finding h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.98rem;
+}
+
+.ag-finding p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.ag-finding dl {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.2rem 0.75rem;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.ag-finding dt {
+  color: var(--ink-3);
+}
+
+.ag-finding dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+@media (max-width: 560px) {
+  .ag-finding dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ag-finding dd {
+    margin-bottom: 0.3rem;
+  }
+}
+
+/* Full screen only gets wider on a wide window. */
+@media (max-width: 999px) {
+  .ag-wide-hint {
+    display: none;
+  }
+}
+
+/* Links into the folder viewer read as prose inside these widgets; file paths stay monospace. */
+.ag-journey .spf-link,
+.ag-matrix .spf-link,
+.ag-replay .spf-link,
+.ag-prompts .spf-link,
+.ag-findings .spf-link {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.ag-excerpt-head .spf-link,
+.ag-prompt-bar .spf-link,
+.ag-findings .spf-link.is-path {
+  font-family: var(--x-font-mono);
+  font-size: 0.8rem;
+}
+
+.ag-cell-sub {
+  font-family: var(--x-font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-3);
+}
+
+/* Prompts are prose: wrap them. */
+.ag-prompt-text .tla-line,
+.ag-prompt-text .tla-src {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ag-prompt-text .tla-src {
+  flex: 1;
+  min-width: 0;
+}
+
+.ag-finding.is-main {
+  border-color: var(--warn);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+
+.ag-sev {
+  display: inline-block;
+  margin-right: 0.3rem;
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  vertical-align: 0.1em;
+}
+
+.ag-cmd {
+  display: block;
+  margin: 0.15rem 0 0.3rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+  background: var(--panel-2);
+  font-family: var(--x-font-mono);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.ag-obs-k {
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.ag-also {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+/* ---------- Phones: shorter widgets ---------- */
+@media (max-width: 640px) {
+  .ag-excerpt pre {
+    max-height: 15rem;
+  }
+
+  .ag-atomic {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+  }
+
+  .ag-map-row {
+    padding: 0.35rem 0.6rem;
+  }
+
+  .ag-cells {
+    gap: 0.35rem;
+  }
+
+  .ag-cell {
+    padding: 0.35rem 0.5rem;
+  }
+
+  .ag-ev {
+    padding: 0.2rem 0.3rem;
+    font-size: 0.8rem;
+  }
+
+  .ag-ev-ok {
+    display: none;
+  }
+
+  .ag-ev-verdict {
+    font-size: 0.75rem;
+  }
+
+  .ag-who {
+    font-size: 0.7rem;
+    line-height: 1.2rem;
+  }
+
+  .ag-replay-what {
+    font-size: 0.82rem;
+  }
+
+  .ag-raw pre {
+    max-height: 9rem;
+  }
+}
+
+.ag-prompt-text .tla-code code {
+  min-width: 0;
+}
+
+.ag-cell-sub {
+  font-family: var(--x-font-sans);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+/* Keep the matrix inside one window: denser rows and cells. */
+.ag-map-row {
+  padding: 0.35rem 0.75rem;
+}
+
+.ag-atomic {
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.ag-cell {
+  padding: 0.35rem 0.6rem;
+}
+
+.ag-cell-v {
+  font-size: 0.86rem;
+}
+
+/* The matrix's code cell: the function and where it is, as one quiet link. */
+.ag-codecell .spf-link {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  color: inherit;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.ag-fn {
+  font-family: var(--x-font-mono);
+  font-variant-ligatures: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ag-fnloc {
+  font-size: 0.76rem;
+  color: var(--ink-3);
+}
+
+.ag-codecell .spf-link:hover .ag-fn,
+.ag-codecell .spf-link:focus-visible .ag-fn {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness));
+}
+
+/* ---------- AgenticCore: actions → core → interfaces → adapters ---------- */
+
+.ag-core-note {
+  margin: 0 0 0.5rem;
+  font-size: 0.82rem;
+  color: var(--warn);
+}
+
+.ag-core-grid {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 0.8fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.1fr);
+  gap: 0.45rem 1.1rem;
+  align-items: stretch;
+}
+
+.ag-core-head,
+.ag-core-row {
+  display: contents;
+}
+
+.ag-core-head > span {
+  grid-row: 1;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.ag-core-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 0.85rem;
+}
+
+/* The arrow from each column to the next. */
+.ag-core-cell:not(.is-calls)::after,
+.ag-core-cell.is-calls::after {
+  content: '→';
+  position: absolute;
+  right: -0.95rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-3);
+  font-size: 0.85rem;
+}
+
+.ag-core-cell.is-spec {
+  border-color: var(--t1);
+  background: var(--t1-soft);
+}
+
+.ag-core-cell.is-core {
+  border-color: var(--ink-2);
+}
+
+.ag-core-cell.has-bug,
+.ag-core-adapters li.has-bug {
+  border-color: var(--bad);
+  box-shadow: inset 3px 0 0 var(--bad);
+}
+
+.ag-core-bug {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--bad);
+}
+
+.ag-core-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.25rem 0.4rem;
+  border: 1px dashed var(--line-2);
+  border-radius: 6px;
+}
+
+.ag-core-wrap > code {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+}
+
+.ag-core-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+
+.ag-core-chip {
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--panel-2);
+  font-size: 0.72rem;
+}
+
+.ag-core-adapters {
+  grid-column: 4;
+  grid-row: 2 / 5;
+  padding: 0.5rem 0.7rem;
+  border: 1px dashed var(--line-2);
+  border-radius: 10px;
+  background: var(--panel-2);
+  font-size: 0.85rem;
+}
+
+.ag-core-adapters ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.2rem 0 0.6rem !important;
+  padding: 0;
+  list-style: none;
+}
+
+.ag-core-adapters li {
+  display: flex;
+  flex-direction: column;
+  margin: 0 !important;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.ag-core-k {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.ag-core-sub {
+  font-size: 0.72rem;
+  color: var(--ink-3);
+}
+
+.ag-core-tests {
+  margin: 0.7rem 0 0;
+  font-size: 0.86rem;
+  color: var(--ink-2);
+}
+
+.ag-core .spf-link {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* Narrow: each action is a card, the adapters come last. */
+@media (max-width: 760px) {
+  .ag-core-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ag-core-head {
+    display: none;
+  }
+
+  .ag-core-cell,
+  .ag-core-adapters {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+
+  .ag-core-cell::after {
+    content: '↓';
+    right: auto;
+    left: 1rem;
+    top: auto;
+    bottom: -0.95rem;
+    transform: none;
+  }
+
+  .ag-core-cell.is-calls {
+    margin-bottom: 0.6rem;
+  }
+}
+
+/* The event TLC rejected, recorded vs. what the spec's step gives (AgenticReplay). */
+.ag-rej {
+  display: table;
+  width: auto;
+  margin: 0.4rem 0 !important;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.ag-rej caption {
+  text-align: left;
+  padding-bottom: 0.2rem;
+  color: var(--ink-2);
+}
+
+.ag-rej th,
+.ag-rej td {
+  padding: 0.2rem 0.55rem !important;
+  border: 1px solid var(--line-2) !important;
+  background: var(--panel) !important;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ag-rej thead th {
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.ag-rej tbody th {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.ag-rej td {
+  font-family: var(--x-font-mono);
+}
+
+.ag-rej td.is-off {
+  background: var(--bad-soft) !important;
+  color: var(--bad);
+  font-weight: 700;
+}
+
+/* Denser core diagram. */
+.ag-core-grid {
+  grid-template-columns: 9.2rem minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 0.4rem 1.05rem;
+}
+
+.ag-core-cell {
+  padding: 0.35rem 0.55rem;
+}
+
+.ag-core-cell.is-spec code {
+  font-size: 0.8rem;
+}
+
+.ag-core-wrap {
+  padding: 0.2rem 0.35rem;
+}
+
+.ag-core-via {
+  font-size: 0.7rem;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+
+.ag-core-via code {
+  font-size: 0.7rem;
+}
+
+.ag-core-adapters li {
+  padding: 0.2rem 0.45rem;
+}
+
+.ag-core-adapters ul {
+  margin: 0.15rem 0 0.4rem !important;
+}
+
+.ag-core-tx {
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.ag-core-bug .spf-link {
+  font-family: var(--x-font-mono);
+  font-size: 0.72rem;
+}
+
+/* Phones: the action and its core function side by side, the calls under them. */
+@media (max-width: 760px) {
+  .ag-core-grid {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 0.35rem 0.9rem;
+  }
+
+  .ag-core-cell.is-spec {
+    grid-column: 1 !important;
+  }
+
+  .ag-core-cell.is-core {
+    grid-column: 2 !important;
+  }
+
+  .ag-core-cell.is-calls,
+  .ag-core-adapters {
+    grid-column: 1 / -1 !important;
+  }
+
+  .ag-core-cell.is-spec::after {
+    content: '→';
+    left: auto;
+    right: -0.8rem;
+    bottom: auto;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+}
+
+@media (max-width: 760px) {
+  .ag-core-cell.is-core::after,
+  .ag-core-cell.is-calls::after {
+    display: none;
+  }
+}
+
+/* Long identifiers (check_and_withdraw, CheckAndWithdraw) break only at underscores or capitals'
+   word boundaries, never mid-word. */
+.ag-fn {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+.ag-core-cell.ag-codecell {
+  min-width: 0;
+}
+
+/* CodeRef (agentic-ui.tsx): every "function, file, line" in the chapter, as one quiet link. */
+.ag-coderef .spf-link {
+  color: inherit;
+  text-decoration: none;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.ag-coderef.is-stacked .spf-link {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.ag-coderef:not(.is-stacked) .ag-fn {
+  margin-right: 0.35rem;
+}
+
+/* A location on its own (no function name) takes the surrounding text's color. */
+.ag-coderef .ag-fnloc:only-child {
+  font-size: inherit;
+  color: inherit;
+}
+
+.ag-coderef .spf-link:hover .ag-fn,
+.ag-coderef .spf-link:focus-visible .ag-fn,
+.ag-coderef .spf-link:hover .ag-fnloc:only-child,
+.ag-coderef .spf-link:focus-visible .ag-fnloc:only-child {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.ag-coderef .spf-link:hover .ag-fn,
+.ag-coderef .spf-link:focus-visible .ag-fn {
+  color: hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness));
+}

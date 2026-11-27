@@ -1,0 +1,1 @@
+rust-sqlite-protobuf: vectors fresh (96 edges, 284 refusals, 3 failure paths) · unit PASS: memory 96/96 edges, 284/284 refusals, 3/3 failure paths; sqlite 96/96 edges, 284/284 refusals, 3/3 failure paths · structure ok · fixed PASS: 96/96 edges of the bounded model, 284/284 disallowed steps refused, 3/3 scenarios, 5/5 probes

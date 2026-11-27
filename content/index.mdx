@@ -1,0 +1,54 @@
+---
+title: About this guide
+description: A free online guide to learning TLA+, starting from a shared counter and ending with real-world designs. Who wrote it and why.
+---
+
+import { Cards } from 'nextra/components'
+
+# About this guide
+
+Think TLA+ is a free online resource for learning TLA+.
+
+## Thinking in TLA+, not writing it
+
+This guide's main focus is how to *think* in TLA+, not how to write it. That's on purpose:
+
+1. Very good tutorials on writing TLA+ already exist. [Where to go next](/next#learn-more) lists the
+   ones I found most helpful.
+2. LLMs can write it. For most daily use, being able to read a spec and understand its fine points
+   is enough.
+
+Learning to write TLA+ yourself is still worth it. It gives you a much better feel for the details,
+such as the difference between <span className="nowrap">`fair`</span> and <span className="nowrap">`fair+`</span>, or between <span className="nowrap">`[]<>`</span> and <span className="nowrap">`<>[]`</span>. It's the only way to
+master it, and it's fun.
+
+## What's in it
+
+- **[Why TLA+?](/why)** and **[What is TLA+?](/what)** explain why precise specs matter, what TLA+
+  is, and how it works, in a few pages.
+- **[Example: a shared counter](/counter/model)** takes one tiny concurrent program through the whole
+  loop: model it, write it in PlusCal, define correctness, run the model checker, and fix the design.
+  It shows how TLA+ works, why it's effective, and the basic syntax. For most people, that is
+  enough to start using TLA+ with the help of LLM agents.
+- **[Where to go next](/next)** lists the learning materials I found most helpful.
+- **[Advanced examples](/advanced)** come in two parts. **TLA+ understanding** goes deeper into
+  modeling, with real-world cases: races, retries over a lossy network, stuck state machines,
+  split brain, caches, and cleanup jobs, and ends with a challenge: a logic puzzle about knowledge.
+  **TLA+ practice** shows how to check the code agents write
+  against a spec.
+
+Every example runs in your browser, and every result is checked against TLC, the TLA+ model checker.
+
+## About me
+
+I'm [Heqing Ya](https://www.linkedin.com/in/heqing-ya). I've spent my career building distributed
+systems. Learning to think in TLA+ has helped me a lot: I've used it in production to fix tricky
+correctness issues, and it has saved my hair (though there still isn't much left).
+
+Learning it wasn't a smooth process for me. This is the tutorial I believe would have made it much
+easier, if I'd had it back then. The longer story is in [Acknowledgements](/acknowledgements).
+
+<Cards num={2}>
+  <Cards.Card title="Start: Why TLA+?" href="/why" />
+  <Cards.Card title="Skip to the example" href="/what" />
+</Cards>

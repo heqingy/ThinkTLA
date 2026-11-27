@@ -1,0 +1,158 @@
+---
+title: Define correctness
+description: Two ways to say the counter is correct, an invariant checked on every state or a temporal property checked on every behavior, and when the two disagree.
+---
+
+import { Callout } from 'nextra/components'
+import { Code } from '../../components/Code.tsx'
+import { DisagreeDiagram } from '../../components/DisagreeDiagram.tsx'
+import { BehaviorCheck } from '../../components/BehaviorCheck.tsx'
+import { Challenge } from '../../components/Challenge.tsx'
+import { Formula } from '../../components/Formula.tsx'
+import { InvariantCheck } from '../../components/InvariantCheck.tsx'
+import { Tl } from '../../components/Tl.tsx'
+import { REPAIR_STEP, TYPE_OK } from '../../lib/sources.ts'
+
+# Define correctness
+
+What does *correct* mean for the counter? When both threads are done, the counter is 2. TLA+ gives
+two ways to write that down:
+
+1. **As a safety property**, an invariant: in every state, *not every thread is done, or the
+   counter is 2*.
+2. **As a temporal property**: *eventually the counter is 2, and it stays 2*.
+
+For this example either one catches the bug, so you only need one check. They aren't the same
+property, though. This chapter shows how TLC checks each one, and then an example where they
+disagree.
+
+## 1. A safety property: check every state
+
+An invariant has to be true in every reachable state: "nothing bad ever happens." TLC checks it on
+each state the moment it reaches it. The counter's invariant is `CounterIsNWhenDone`, at the top of
+the widget below. Read it as "not every thread is done, or the counter is 2." While a thread is still
+running there is nothing to check; once both are done, the counter must be 2.
+
+<InvariantCheck />
+
+As soon as one state breaks the invariant, TLC stops and prints the path that leads there. The
+search is breadth first, so no shorter path to a bad state exists. Here it stops with 21 states found
+and 3 still waiting on the queue, the same numbers TLC reports.
+
+Switch to `counter ≤ 2` to see an invariant that holds. To be sure of it, TLC has to visit all 22
+states.
+
+<Challenge question="The program has a bug, yet counter ≤ 2 passes. Why?">
+  The bug makes the counter too small, never too big. Every reachable state, including the bad
+  final one with counter = 1, satisfies counter ≤ 2. An invariant catches exactly what it says and
+  nothing more, so choosing the right property is part of the design work.
+</Challenge>
+
+### Start with a type invariant
+
+Almost every spec's first invariant is a *type invariant*, by convention called `TypeOK`. TLA+ has
+no types, so the type invariant says what kind of value each variable is meant to hold:
+
+<Code code={TYPE_OK} />
+
+It holds in all 22 states of the counter. It says nothing about the bug, and that's not its job. A
+type invariant checks the spec itself: a typo, an off-by-one, a variable set to a value nobody meant
+it to have. While this tutorial was being written, one of the fixes in
+[Two controllers, one restart](/advanced/split-brain-restart) had a one-line slip that set the
+task's generation to 2 instead of 1, and the state counts didn't reveal it. A type invariant saying
+both generations are 0 or 1 flags it at the second state.
+
+## 2. A temporal property: check every behavior
+
+A temporal property is a statement about a *behavior*, a whole sequence of states, rather than about
+one state. The counter's is:
+
+<Formula tex="\Diamond\Box(counter = N)" ascii="<>[](counter = N)">
+  The counter eventually becomes N, and stays N.
+</Formula>
+
+That's the `CounterIsEventuallyAlwaysN` line in the spec's `define` block. It's built from two
+operators:
+
+- **<Tl>□P</Tl>**, typed `[]P`, means "always P": P is true in this state and in every state after it.
+- **<Tl>◇P</Tl>**, typed `<>P`, means "eventually P": P is true in this state or in some state after it.
+
+Together, **<Tl>◇□P</Tl>** says that at some point P becomes true, and from then on it stays true.
+
+A behavior is a path through the state graph: start at the initial state and follow one step at a
+time. Behaviors in TLA+ are infinite, so when the threads are done the behavior stays in its last
+state forever. Steps that change nothing are called *stuttering* steps.
+
+The counter has 20 behaviors, one for each order the six steps can run in. Walk through them and
+check the property on each:
+
+<BehaviorCheck />
+
+TLC doesn't really list behaviors one by one. A graph with loops can have infinitely many of them.
+Instead, TLC searches the state graph for any path, including its stuttering or looping end, that
+breaks the property. The answer is the same as checking every behavior: here, 18 of the 20 break it.
+
+<Callout type="info">
+  **Tip: `[]<>P` is not `<>[]P`.** **<Tl>□◇P</Tl>** says P keeps coming back: it's true infinitely often.
+  **<Tl>◇□P</Tl>** says P eventually holds for good. For the counter they mean the same thing, because once
+  both threads are done nothing changes any more, and TLC reports the same violation for
+  `[]<>(counter = N)`. For a system that never settles they differ: a clock that cycles through the
+  hours 0, 1, 2, 0, 1, … satisfies `[]<>(hour = 2)`, but not `<>[](hour = 2)`.
+</Callout>
+
+## When the two definitions disagree
+
+For the counter, both definitions catch the lost update. In other designs, one can pass while the
+other fails. Two examples:
+
+### Thread 2 never runs
+
+Nothing in the spec forces a thread to take a step. Thread 2 can be ready to run, with its next
+step enabled, and still never get scheduled. So this is a legal behavior: Thread 1 runs to the end,
+and then nothing else ever happens.
+
+<DisagreeDiagram example="stall" />
+
+A behavior in TLA+ never ends. When nothing else happens after s3, the behavior doesn't stop
+there: it continues with s3, s3, s3, … forever. Each of those steps is a stuttering step, one that
+changes nothing.
+
+The invariant holds in every state, because no state has both threads done. For the temporal
+property, "?" marks a finite prefix: no finite prefix can decide `<>[]` on its own, since the
+states still to come could change the answer. The ✗ comes from how the behavior continues: its
+last state repeats forever, and the counter is never 2 in it.
+
+The invariant says *if* both threads finish, the counter is 2. It can't say that they *do* finish.
+(The counter's processes are declared `fair+`, which rules this behavior out. What that means is
+the subject of the [addendum on fairness](/counter/fairness).)
+
+### A repair after the fact
+
+Now suppose a separate step fixes the counter once both threads are done:
+
+<Code code={REPAIR_STEP} />
+
+Here's the lost update again, with the repair step added at the end:
+
+<DisagreeDiagram example="repair" />
+
+The temporal property now holds: the counter ends at 2 and stays there. But the invariant fails,
+because there's a moment, s6, when both threads are done and the counter is still 1. TLC reports
+exactly that for this spec: the invariant is violated, and `<>[](counter = N)` holds. This is
+*eventual consistency*, and the [wire transfer](/advanced/wire-transfer) example has the same
+shape: money in flight breaks "the total is always 2" but not "the total is eventually 2 again".
+
+(The new process also changes the type invariant: `pc` now has an entry for process 0, with its own
+label, so `TypeOK` needs `pc \in [Processes \cup {0} -> {"read", "add", "write", "FixUp", "Done"}]`.)
+
+So choose the definition that says what you actually need. "The answer is right whenever anyone
+looks" is an invariant. "The answer is eventually right" is a temporal property.
+
+## Which kind of property to use
+
+Invariants are cheaper to check, TLC can stop at the first bad state, and their error traces are
+short. Temporal properties can say things invariants can't, such as "every request is eventually
+answered." A good spec usually has both: invariants for "nothing bad happens," and a few temporal
+properties for "something good eventually happens." The
+[addendum](/counter/fairness) covers the two ideas temporal properties lead to in bigger specs:
+leads-to, and fairness.

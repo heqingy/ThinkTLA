@@ -1,0 +1,64 @@
+---
+title: Advanced examples
+description: Bigger designs, the same approach. Each chapter takes one realistic design problem from words to a spec that TLC checks.
+---
+
+import { Cards } from 'nextra/components'
+
+# Advanced examples
+
+The shared counter showed the whole loop on three lines of code: model the system, state what
+correct means, let the model checker explore every behavior, and fix the design. These chapters
+use the same loop on designs closer to real systems. Each one is self-contained and comes with
+specs you can download and run in TLC. They come in two parts.
+
+## TLA+ understanding
+
+A deep dive into modeling, with more examples. They're in roughly increasing order of size. If
+you've finished the counter, start with the wire transfer; it introduces the few new pieces of
+TLA+ that the later chapters rely on.
+
+<Cards num={2}>
+  <Cards.Card title="Wire transfer" href="/advanced/wire-transfer" />
+  <Cards.Card title="Retries over a lossy network" href="/advanced/lossy-network" />
+  <Cards.Card title="Stuck in a transition" href="/advanced/stuck-transition" />
+  <Cards.Card title="Two controllers, one restart" href="/advanced/split-brain-restart" />
+  <Cards.Card title="A cache fed by change data capture" href="/advanced/cdc-cache" />
+  <Cards.Card title="Cleaning up orphaned machines" href="/advanced/orphan-cleanup" />
+  <Cards.Card title="Challenge: the blue-eyed islanders" href="/advanced/blue-eyed-islanders" />
+</Cards>
+
+| Chapter | The question | What it adds |
+| --- | --- | --- |
+| Wire transfer | How do you abstract a wire transfer system so the bank never loses money? | Sets, nondeterministic choice, invariants vs. "eventually" |
+| Retries over a lossy network | How do you model a network in TLA+? | Modeling a network, timeouts without clocks, idempotency keys, fair loss |
+| Stuck in a transition | How do you fix race conditions in an existing system, then refactor and simplify it? | Finding the hidden state; abstraction before any tool |
+| Two controllers, one restart | How do you avoid race conditions in a split-brain problem? | Specs as a precise way to compare fixes; fencing |
+| A cache fed by change data capture | What causes “premature value population” with MySQL CDC? | Diagnosing a cause by writing down the states |
+| Cleaning up orphaned machines | How do you make a complicated, patch-over-patch design safe when it still has races and can’t be rewritten yet? | Abstracting a multi-service system hard enough to check |
+| Challenge: the blue-eyed islanders | Can you write down what a perfect logician knows, and check it? | Plain TLA+ without PlusCal; knowledge as possible worlds; common knowledge |
+
+## TLA+ practice
+
+Using a checked spec to build real code with agents. It reuses the wire transfer's spec, so read
+that chapter first.
+
+<Cards num={2}>
+  <Cards.Card title="Agentic development with TLA+" href="/advanced/agentic-development" />
+</Cards>
+
+| Chapter | The question | What it adds |
+| --- | --- | --- |
+| Agentic development with TLA+ | How do you know the code preserves the design you checked? | A contract from the spec, three agent-written builds, trace and runtime checks |
+
+## Coming chapters
+
+Three more are planned: writing TLA+ directly, without PlusCal; refinement, where TLC checks that a
+detailed spec implements an abstract one; and making big models small enough to check. See [Where to go next](/next#coming-chapters) for what each will cover.
+
+## What they have in common
+
+None of these bugs is in a single line of code. Each comes from an assumption one component makes
+about another, usually about timing or about who owns what, that holds most of the time and fails
+under a rare interleaving. That's the kind of bug tests rarely catch and a model checker finds
+every time.

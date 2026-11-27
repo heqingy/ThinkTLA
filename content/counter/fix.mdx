@@ -1,0 +1,82 @@
+---
+title: Fix the design
+description: Make read-modify-write atomic, try every label placement, and see what the spec asks of the implementation.
+---
+
+import { Callout } from 'nextra/components'
+import { Code } from '../../components/Code.tsx'
+import { Challenge } from '../../components/Challenge.tsx'
+import { ModelChecker } from '../../components/ModelChecker.tsx'
+import { SpecDiff } from '../../components/SpecDiff.tsx'
+import { CAS_LOOP, COUNTER, COUNTER_FIXED, SLIDE_FIX } from '../../lib/sources.ts'
+
+# Fix the design
+
+The error trace shows the problem. A thread can be interrupted between reading `counter` and
+writing it back. So make read, add, and write a single atomic step, by putting them under one
+label. Here is the change to the spec: the three labels go, and one `atomicAdd` label takes their
+place.
+
+<SpecDiff before={COUNTER} after={COUNTER_FIXED} />
+
+<Callout type="info">
+  It's tempting to keep all three original statements under one label:
+
+  <Code code={SLIDE_FIX} />
+
+  The PlusCal translator rejects this with "Missing label", because one step may assign a variable
+  at most once, and this assigns `temp[self]` twice. Folding the add into the read,
+  `temp[self] := counter + 1`, says the same thing legally.
+</Callout>
+
+## Try every label placement
+
+Labels are where the scheduler may switch threads, so where you put them is the design decision.
+With two labels you can remove, there are four placements. Turn the labels on and off, and run the
+checker on each one.
+
+<Challenge question="Before you run anything: if you remove only the add: label, so read and add become one step, does the bug go away?">
+  No. Thread 1's read and add now run together, but its write is still a separate step. Thread 2
+  can read between them, so both threads can still write the same value. Check it below: that
+  placement is the "read: write:" one.
+</Challenge>
+
+<ModelChecker editLabels />
+
+Only one placement passes. Merging read and add isn't enough, and neither is merging add and write.
+As long as another thread can run between one thread's read and its write, an increment can be
+lost. The atomic version has just 5 states, and every final state has `counter = 2`.
+
+## From spec to implementation
+
+The spec now says *what* the implementation needs: read-modify-write must be indivisible. It
+doesn't say how. Each of these works, as long as it's used the right way:
+
+- **An atomic increment**, such as `AtomicInteger.incrementAndGet()` in Java, or a single
+  `UPDATE t SET counter = counter + 1` in SQL. The hardware or the database does the whole
+  read-modify-write as one step.
+- **A compare-and-set loop.** `compareAndSet` on its own is not enough: when it fails, another
+  thread wrote first, and the loop has to read again and retry.
+- **A lock** held from the read until after the write.
+- **A database transaction that reads the value and later writes the computed number**, but only
+  with an isolation level or locking that prevents lost updates. Under read committed, two such
+  transactions can both read 0 and both write 1. `SELECT … FOR UPDATE`, or an isolation level that
+  rejects the second write, stops that. (The single `UPDATE … SET counter = counter + 1` above
+  doesn't have this problem, because the database does the read and the write together.) Isolation levels are slippery
+  for exactly the reasons in [Why TLA+?](/why#isolation-level).
+
+<Code code={CAS_LOOP} />
+
+TLC can't check your Java. What it has done is tell you which guarantee the Java must provide,
+and show that the design is correct when it does. The compare-and-set loop is itself a small
+concurrent algorithm: in PlusCal it's two labels, `read` and `cas`, where `cas` either succeeds or
+jumps back to `read`. That's a good next spec to write and check.
+
+## The workflow
+
+That's the whole loop, and it scales to systems much bigger than a counter:
+
+1. Write down the states and the steps.
+2. Write down the properties.
+3. Let the model checker find the interleaving you didn't think of.
+4. Decide what the implementation must do about it.

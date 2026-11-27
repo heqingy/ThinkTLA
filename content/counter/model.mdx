@@ -1,0 +1,100 @@
+---
+title: Model the system
+description: Abstraction, states, steps, and behaviors, using a shared counter and two threads.
+---
+
+import { Callout } from 'nextra/components'
+import { Code } from '../../components/Code.tsx'
+import { Abstraction } from '../../components/Abstraction.tsx'
+import { Challenge } from '../../components/Challenge.tsx'
+import { Interleaver } from '../../components/Interleaver.tsx'
+import { PSEUDO } from '../../lib/sources.ts'
+
+# Model the system
+
+Here is the program from [What is TLA+?](/what):
+
+<Code code={PSEUDO} />
+
+Run `increment()` on N threads, and the counter should end at N. With two threads, it
+should end at 2.
+
+## Keep only what matters
+
+The first job is deciding what to leave out. A real service doing this increment also parses a
+request, checks permissions, logs, and emits metrics. None of that changes the final value of the
+counter.
+
+<Abstraction />
+
+Not every line of code matters equally to how a system behaves. Code serves three purposes, and
+only the first decides correctness:
+
+- **State, and the actions that change it.** Even here, only a few variables matter.
+- **Performance optimizations.**
+- **Language boilerplate.**
+
+A model keeps the first group and drops the rest. This is the most valuable part of using TLA+,
+and it needs no tools at all. Just asking "what are the states, and which steps change them?"
+often simplifies a design on its own.
+
+<Callout type="info">
+  **What this model assumes.** Leaving things out is a decision, so write it down:
+
+  - Each thread increments exactly once.
+  - Each read and each write of `counter` is atomic on its own, and memory is sequentially
+    consistent: every thread sees reads and writes happen in one global order. Real CPUs and
+    compilers can reorder memory operations unless you use the right primitives.
+  - Nothing crashes, retries, or sends a request twice. A retry could increment twice, which is a
+    different bug, and it needs a different model:
+    [Retries over a lossy network](/advanced/lossy-network).
+  - The scheduler may switch threads between any two steps.
+
+  Dropping any one of these gives a new model with new behaviors to check. That makes a good
+  exercise once you've finished this example.
+</Callout>
+
+## States, steps, and behaviors
+
+TLA+ describes a system with three ideas:
+
+- A **state** gives a value to every variable. Here, that's the shared `counter`, each thread's
+  `temp`, and how far each thread has gotten.
+- A **step** goes from one state to the next. Each line of `increment` is one step.
+- A **behavior** is a sequence of states, one step after another. Every run of the program is a
+  behavior.
+
+Each step is *atomic*: nothing can happen in the middle of it. But between any two steps, the
+other thread may run. That's the abstraction this model chooses: three steps, with a thread
+switch possible between any two of them. Real hardware can split steps further or reorder memory
+operations, and this model assumes it doesn't.
+
+## Try it
+
+You're the scheduler now. Run the threads in any order you like and watch the behavior grow.
+
+<Interleaver view="pseudo" />
+
+<Challenge
+  question="Without the Play buttons, find an order of the six steps that ends with counter = 1."
+  hint="Look at what each thread has in temp when it writes. What would make both write the same value?"
+>
+  Any order where both threads read before either one writes. For example: Thread 1 reads, Thread 2
+  reads, then both finish in any order. Both read 0, both compute 1, and both write 1. Running one
+  thread to the end before the other starts is the only way to get 2.
+</Challenge>
+
+## How many behaviors are there?
+
+Each thread takes 3 steps, so a run is some interleaving of 6 steps. There are 20 of them, and only
+the 2 that run one thread entirely before the other are correct. It gets worse quickly:
+
+| Threads | Orderings | Correct orderings |
+| ------: | --------: | ----------------: |
+| 2 | 20 | 2 |
+| 3 | 1,680 | 6 |
+| 4 | 369,600 | 24 |
+
+You can't check 369,600 orderings by hand. Tests only ever sample a few of them, and usually the
+same easy ones, because a real scheduler rarely interrupts a thread mid-increment. Checking them
+all is the model checker's job. First, though, it needs the model written down precisely.

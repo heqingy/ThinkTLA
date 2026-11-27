@@ -1,0 +1,282 @@
+---
+title: Wire transfer
+description: Two transfers, one account, and an overdraft. Sets and nondeterminism, the check-then-act race, and a property that only has to hold eventually.
+---
+
+import { AgentTip, ChapterQuestion } from '../../components/ChapterIntro.tsx'
+import { Callout } from 'nextra/components'
+import { Challenge } from '../../components/Challenge.tsx'
+import { Code } from '../../components/Code.tsx'
+import { Formula } from '../../components/Formula.tsx'
+import { SpecFiles } from '../../components/SpecFiles.tsx'
+import { SpecDiff } from '../../components/SpecDiff.tsx'
+import { WireTransferByHand } from '../../components/WireTransferByHand.tsx'
+import { WireTransferGraph } from '../../components/WireTransferGraph.tsx'
+import { WireTransferOverview } from '../../components/WireTransferOverview.tsx'
+import {
+  WIRE_ATOMIC,
+  WIRE_DEFINE,
+  WIRE_OUT_EVENTUALLY,
+  WIRE_OUT_FIXED,
+  WIRE_OUT_INFLIGHT,
+  WIRE_OUT_MONEY,
+  WIRE_OUT_OVERDRAFT,
+  WIRE_RUN,
+  WIRE_SPLIT,
+  WIRE_VARIABLES,
+} from '../../lib/wire-transfer-sources.ts'
+
+# Wire transfer
+
+<ChapterQuestion q="How do you abstract a wire transfer system so the bank never loses money?">
+  A real payment system has accounts, ledgers, queues, and retries. This chapter keeps only what
+  decides whether money can be lost or created: two accounts, two transfers, and the order of their
+  steps.
+</ChapterQuestion>
+
+<WireTransferOverview />
+
+Alice has 2 and Bob has 0, and no account may go negative. The question is whether that still holds
+when two transfers run at the same time.
+
+The counter had two threads racing on one number. Here the same race moves money, and an overdraft
+is a bug someone will notice. The model is small on purpose: two accounts, two transfers, and amounts
+of 1 or 2. Every number in the chapter comes from TLC run on the downloadable spec.
+
+## The model
+
+The spec has three variables, `balance` for the two accounts and `amount` and `ok` for each transfer's
+chosen amount and check result, and two processes, one per transfer:
+
+<Code code={WIRE_VARIABLES} />
+
+Each transfer runs four steps. It picks an amount, checks that Alice can pay it, withdraws from
+Alice, and deposits into Bob. Here is the transfer as PlusCal, with each label one step:
+
+<Code code={WIRE_SPLIT} />
+
+The `with` line is where the set comes in. `1..2` is the set {1, 2}, and `\in` means "is an
+element of". So `with a \in 1..2` doesn't compute an amount. It says the step can run with *any*
+element of the set, and TLC tries each one, as its own branch of the search. A unit test runs the
+amounts you thought of. The model checker runs all of them, and it does the same for every other
+choice in the spec.
+
+`amount` and `ok` are indexed by transfer, so `amount[1]` is transfer 1's amount. The two transfers
+only interact through the balances. The `fair` keyword is weak fairness, from the
+[addendum on fairness](/counter/fairness). It matters for the last property in this chapter.
+
+The `define` block holds the properties. Three of them are invariants, and one is temporal. `InFlight`
+is a helper: the money withdrawn by transfers that have not deposited yet.
+
+<Code code={WIRE_DEFINE} />
+
+## Play it by hand
+
+Before you run anything, predict the outcome of this setup:
+
+<Challenge question="Alice has 2. Transfer 1 and transfer 2 each want to send 2. Each one checks the balance, then withdraws. Can Alice end up below zero?">
+  Yes. The overdraft needs both checks to run before either withdrawal. Each check sees 2 and passes,
+  and then both withdrawals run: 2 − 2 − 2 = −2. If one transfer sends 1 and the other sends 2, the
+  same thing happens and Alice ends at −1.
+</Challenge>
+
+The widget runs the same steps. Each transfer shows the steps the spec allows for it right now, so
+you can't take a step the model doesn't allow. Try to take Alice below zero. Then switch to
+"Check and withdraw (one step)" and try again.
+
+<WireTransferByHand />
+
+## The race
+
+Each check is correct when you read it alone. At the moment transfer 1 checks, Alice does have
+enough. The bug is the gap between the check and the withdrawal. Another transfer can run in that
+gap, and its withdrawal makes the first check out of date. Nothing in the spec rechecks the
+balance before withdrawing.
+
+This is a check-then-act race, and it's common in code: `if balance >= amount` followed by
+`balance -= amount`, with another thread allowed to run between the two lines.
+
+TLC finds it without being told where to look. This is its shortest counterexample, with the
+steps in TLC's order:
+
+| State | Step | Alice | Bob | Transfer 1 | Transfer 2 |
+| :-: | --- | --: | --: | --- | --- |
+| 1 | start | 2 | 0 | not started | not started |
+| 2 | Transfer 1 picks 1 | 2 | 0 | amount 1 | not started |
+| 3 | Transfer 1 checks: passes | 2 | 0 | amount 1, check passed | not started |
+| 4 | Transfer 2 picks 2 | 2 | 0 | amount 1, check passed | amount 2 |
+| 5 | Transfer 2 checks: passes | 2 | 0 | amount 1, check passed | amount 2, check passed |
+| 6 | Transfer 1 withdraws 1 | 1 | 0 | withdrew 1 | amount 2, check passed |
+| 7 | Transfer 2 withdraws 2 | **−1** | 0 | withdrew 1 | withdrew 2 |
+
+Read it top to bottom. Both checks happen while Alice still has 2, so both pass. The withdrawals
+then run one after the other, and the second one takes Alice below zero. Each transfer did the right
+thing given what it saw. Nothing in the spec stops both of them from seeing 2.
+
+`NoOverdrafts` is an **invariant**: it has to hold in every state, and TLC checks each new state
+against it. The graph below is the whole state space of the spec. Red states break the property.
+Pick another property to see where else it breaks.
+
+<WireTransferGraph />
+
+## Fix it: check and withdraw in one step
+
+The fix is to put the check and the withdrawal under one label. Now nothing else can run between
+them. The diff shows the whole change: `Check` becomes `CheckAndWithdraw`, and the `Withdraw` label
+goes.
+
+<SpecDiff before={WIRE_SPLIT} after={WIRE_ATOMIC} title="WireTransfer.tla → WireTransferFixed.tla" />
+
+PlusCal accepts this because each variable is assigned once in the step. The balance and `ok` each
+get one new value.
+
+Switch the graph to "Check and withdraw (one step)". `NoOverdrafts` holds in every reachable state.
+The state space is smaller, too: 61 distinct states instead of 117, because the one-step
+transfer has fewer ways to interleave.
+
+What the implementation needs is the same thing: the check and the withdrawal have to happen as
+one unit, and nothing can change the balance between them. For one account, a conditional update
+does this. `UPDATE accounts SET balance = balance - 2 WHERE owner = 'alice' AND balance >= 2`,
+treating zero updated rows as a refused transfer, runs the test and the change together on that
+row. Other concurrent transfers on that row have to wait for it.
+
+The fix doesn't remove everything. A transfer still withdraws and deposits in two steps, so for a
+moment the money has left Alice and not yet reached Bob.
+
+## Money in flight
+
+The obvious next property is "the money is always 2":
+
+<div className="wt-formula">
+
+<Formula tex="\mathit{alice} + \mathit{bob} = \mathit{Total}" ascii={'balance["alice"] + balance["bob"] = Total'}>
+  `MoneyConserved`. An invariant: it has to hold in every state.
+</Formula>
+
+</div>
+
+<Challenge question="Is there a reachable state where Alice + Bob is not 2? If so, is that a bug?">
+  Yes, there is. After a transfer withdraws and before it deposits, the money is in flight: Alice
+  no longer has it, and Bob doesn't have it yet. This happens in the one-step version too, because
+  the deposit is its own step. It isn't a bug. It means "always 2" is the wrong property to check on
+  every state.
+</Challenge>
+
+TLC confirms it. With `MoneyConserved` as an invariant, the two-step spec fails after 3 steps (4
+states in the trace), and the one-step spec fails after 2 steps (3 states). Both traces end with
+money in flight.
+
+The fix is to count the money in flight too. `InFlight` is the amount each transfer has withdrawn and
+not yet deposited, read from the transfers' own state: a transfer that is at its deposit step and
+passed its check.
+
+<div className="wt-formula">
+
+<Formula tex="\mathit{alice} + \mathit{bob} + \mathit{InFlight} = \mathit{Total}" ascii={'balance["alice"] + balance["bob"] + InFlight = Total'}>
+  `MoneyConservedWithInFlight`. An invariant, and it holds in every reachable state of both specs.
+</Formula>
+
+</div>
+
+Because it's an invariant, TLC checks it on every state and needs no fairness: 117 distinct states in
+the two-step spec and 61 in the one-step spec, with none breaking it.
+
+The account-only sum is a different kind of statement. Once both transfers have finished, it is back
+to 2, and it stays there:
+
+<div className="wt-formula">
+
+<Formula tex="\Diamond\Box(\mathit{alice} + \mathit{bob} = \mathit{Total})" ascii={'<>[](balance["alice"] + balance["bob"] = Total)'}>
+  `EventuallyConserved`. The money is eventually conserved, and stays conserved.
+</Formula>
+
+</div>
+
+This is a temporal property, so it's checked on whole behaviors, not on states. Under `fair`, each
+transfer that has a next step eventually takes it, so every behavior runs both transfers to `Done`.
+Then nothing changes, and checking the property comes down to the final states. The money is 2 in
+each one, so the property holds for both specs.
+
+Weak fairness is enough here, the same advice as the counter chapter. No step in this spec has a guard
+that another transfer can turn off, so a step that is possible stays possible until its own transfer
+takes it, and that is exactly what `fair` forces.
+
+Fairness is what makes it hold. Remove the `fair` keyword from a copy of the spec, and TLC reports
+`EventuallyConserved` as violated: a transfer withdraws and then never deposits, so the money stays
+in flight forever.
+
+The `<>` is scoped to this batch: two transfers, which both finish. It says nothing about a system
+that keeps accepting transfers forever.
+
+## Run it in real TLC
+
+You need Java 11 or newer. There are two specs, `WireTransfer.tla` (check and withdraw as two
+steps) and `WireTransferFixed.tla` (one step), and one config per property. Read them here, or
+download them all as a zip, with a README that has the commands:
+
+<SpecFiles set="wire-transfer" />
+
+<AgentTip />
+
+<Code code={WIRE_RUN} />
+
+`pcal.trans` writes the translation into the same `.tla` file. `-nocfg` keeps it from overwriting
+the `.cfg` you downloaded. The results on TLC 1.8.0:
+
+| Spec | Config | TLC reports |
+| --- | --- | --- |
+| `WireTransfer.tla` | `WireTransfer.cfg` | `NoOverdrafts` violated: 107 generated, 70 distinct, 22 left on the queue |
+| `WireTransfer.tla` | `WireTransferMoney.cfg` | `MoneyConserved` violated: 18 generated, 14 distinct, 7 left on the queue |
+| `WireTransfer.tla` | `WireTransferEventually.cfg` | no error: 197 generated, 117 distinct |
+| `WireTransfer.tla` | `WireTransferInFlight.cfg` | no error: 197 generated, 117 distinct |
+| `WireTransferFixed.tla` | `WireTransfer.cfg` | no error: 104 generated, 61 distinct |
+| `WireTransferFixed.tla` | `WireTransferMoney.cfg` | `MoneyConserved` violated: 6 generated, 6 distinct, 3 left on the queue |
+| `WireTransferFixed.tla` | `WireTransferEventually.cfg` | no error: 104 generated, 61 distinct |
+| `WireTransferFixed.tla` | `WireTransferInFlight.cfg` | no error: 104 generated, 61 distinct |
+
+TLC prints the whole counterexample for the first row of the table:
+
+<details>
+<summary>TLC's output for <code>NoOverdrafts</code> on the two-step spec</summary>
+
+<Code code={WIRE_OUT_OVERDRAFT} />
+
+</details>
+
+The other runs end with the same kind of summary. For the money invariant on the split spec, TLC
+stops at state 4 of the trace:
+
+<Code code={WIRE_OUT_MONEY} />
+
+When the temporal property holds, TLC checks the whole state space once more and reports it:
+
+<Code code={WIRE_OUT_EVENTUALLY} />
+
+With the in-flight invariant, the output is the same shape, with no trace:
+
+<Code code={WIRE_OUT_INFLIGHT} />
+
+The one-step spec with `NoOverdrafts` ends with:
+
+<Code code={WIRE_OUT_FIXED} />
+
+The graph widgets above use a small browser model of the same spec. Its state counts and verdicts
+match the table, and the tests check that they still do.
+
+The invariant counts differ from the full-graph counts because TLC stops at the first bad state.
+That's why `NoOverdrafts` shows 70 distinct states and not 117.
+
+## What to take away
+
+- A set and `\in` describe a choice the program might make. TLC explores every element, which a
+  test doesn't.
+- A check and the update it guards must be one step if no other process may change the value in
+  between. Otherwise the check goes stale, and the invariant breaks.
+- An invariant over the accounts alone fails in the middle of a transfer. Count the money in flight
+  and the same invariant holds in every state, with no fairness needed.
+- The account-only sum is only eventually restored, once the transfers have finished. That
+  "eventually" needs weak fairness, and it covers this finite batch of two transfers.
+
+For a different take on the same two-account example, read Hillel Wayne's
+[conceptual overview on learntla](https://learntla.com/intro/conceptual-overview.html). Then the
+[counter chapter](/counter/property) or [Where to go next](/next) lists the other advanced examples.

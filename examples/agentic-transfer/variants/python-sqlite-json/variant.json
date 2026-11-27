@@ -1,0 +1,15 @@
+{
+  "name": "python-sqlite-json",
+  "about": "Python 3.12 standard library: core.py (the spec), store.py (Tx/Store, SqliteStore, MemoryStore), server.py (service, HTTP, test hooks). One process; BEGIN IMMEDIATE serializes the steps.",
+  "language": "python",
+  "storage": "sqlite",
+  "encoding": "json",
+  "build": [],
+  "versions": [["{python}", "-c", "import platform, sqlite3; print('Python', platform.python_version(), '/ SQLite', sqlite3.sqlite_version)"]],
+  "run": ["{python}", "server.py", "--port", "{port}", "--data", "{data}", "--test-hooks", "--gate-url", "{gate_url}"],
+  "processes": 1,
+  "modes": {"fixed": [], "fixture": ["--fixture", "read-then-debit"]},
+  "unit": [["{python}", "-B", "-m", "unittest", "test_vectors"]],
+  "stores": ["memory", "sqlite"],
+  "core_fixture": true
+}
