@@ -10,7 +10,7 @@ export async function generateMetadata(props: Props) {
   const { metadata } = await importPage(params.mdxPath)
   // The first page carries the tutorial's full title in the browser tab.
   if (!params.mdxPath?.length) {
-    return { ...metadata, title: { absolute: 'Think TLA+: the best TLA+ tutorial for agentic development' } }
+    return { ...metadata, title: { absolute: 'Think TLA+: an interactive TLA+ tutorial for software engineers in the age of AI agents' } }
   }
   return metadata
 }

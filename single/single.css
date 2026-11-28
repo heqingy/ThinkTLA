@@ -710,3 +710,16 @@ article details[open] summary {
     font-size: 1.85rem;
   }
 }
+
+/* The GitHub link in the single file's header: looks like the theme button, but is a link. */
+a.sf-source {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink-2);
+  text-decoration: none;
+}

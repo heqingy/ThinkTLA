@@ -3743,3 +3743,42 @@ aside ul > li:not(:has(a, button)) {
 .nextra-callout[class*='bg-blue'] > :first-child {
   color: var(--callout-accent);
 }
+
+/* "Source code on GitHub" in the footer (components/SourceLink.tsx). */
+.site-footer a.source-link,
+.sf-footer a.source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.source-link .gh-icon {
+  flex: none;
+}
+
+/* The landing page's opening statement (content/index.mdx). */
+.landing-eyebrow {
+  margin: 0.25rem 0 -0.4rem !important;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.landing-lead {
+  margin-top: 0.9rem;
+  font-size: 1.2rem;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.landing-note {
+  margin: 1.4rem 0 0.5rem;
+  padding: 0.85rem 1.1rem;
+  border-left: 3px solid hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness));
+  border-radius: 0 10px 10px 0;
+  background: var(--panel-2);
+  color: var(--ink);
+}
+.landing-note > p,
+.landing-lead > p {
+  margin: 0;
+}

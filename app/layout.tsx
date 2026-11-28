@@ -3,6 +3,7 @@ import { Footer, Layout, Navbar } from 'nextra-theme-docs'
 import { Head } from 'nextra/components'
 import { getPageMap } from 'nextra/page-map'
 import { TlGlyph } from '../components/Tl.tsx'
+import { SOURCE_URL, SourceLink } from '../components/SourceLink.tsx'
 
 import '@fontsource/fira-sans/400.css'
 import '@fontsource/fira-sans/400-italic.css'
@@ -28,7 +29,7 @@ import '../styles/spec-diff.css'
 
 export const metadata = {
   title: {
-    default: 'Think TLA+: the best TLA+ tutorial for agentic development',
+    default: 'Think TLA+: an interactive TLA+ tutorial for software engineers in the age of AI agents',
     template: '%s – Think TLA+',
   },
   description:
@@ -44,7 +45,7 @@ function Logo() {
         <TlGlyph kind="box" />
       </span>
       Think TLA+
-      <span className="site-logo-tag">the best TLA+ tutorial for agentic development</span>
+      <span className="site-logo-tag">An interactive TLA+ tutorial for software engineers in the age of AI agents</span>
     </span>
   )
 }
@@ -63,7 +64,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       />
       <body>
         <Layout
-          navbar={<Navbar logo={<Logo />} />}
+          navbar={<Navbar logo={<Logo />} projectLink={SOURCE_URL} />}
           pageMap={await getPageMap()}
           docsRepositoryBase="https://lamport.azurewebsites.net/tla/tla.html"
           editLink={null}
@@ -71,10 +72,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           footer={
             <Footer>
               <span className="site-footer">
-                By <a href="https://www.linkedin.com/in/heqing-ya">Heqing Ya</a>, using <a href="https://www.databricks.com/blog/introducing-omnigent-meta-harness-combine-control-and-share-your-agents">Omnigent</a>,{' '}
-                <a href="https://www.databricks.com/product/artificial-intelligence/unity-gateway">Databricks Unity Gateway</a>, and frontier models: Claude Fable,
-                GPT-6 Astra, and Claude Opus. Every example runs in your browser, and every result is
-                checked against TLC.
+                By <a href="https://www.linkedin.com/in/heqing-ya">Heqing Ya</a>, using <a href="https://www.databricks.com/blog/introducing-omnigent-meta-harness-combine-control-and-share-your-agents">Omnigent</a>{' '}
+                and <a href="https://www.databricks.com/product/artificial-intelligence/unity-gateway">Databricks Unity Gateway</a>. Every
+                example runs in your browser, and every result is checked against TLC. <SourceLink />
               </span>
             </Footer>
           }

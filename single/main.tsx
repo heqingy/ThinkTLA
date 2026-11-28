@@ -4,6 +4,7 @@ import { pageList } from './routes.ts'
 import { HOST_OWNS_HASH, navigate, onNavigate, parseHash, rewriteHref, routeHref, type Route } from './links.ts'
 import { Search, sectionsOf } from './Search.tsx'
 import { TlGlyph } from '../components/Tl.tsx'
+import { GitHubIcon, SOURCE_URL, SourceLink } from '../components/SourceLink.tsx'
 
 import '@fontsource/fira-sans/latin-400.css'
 import '@fontsource/fira-sans/latin-400-italic.css'
@@ -223,7 +224,7 @@ function App() {
   useEffect(() => {
     document.title = page
       ? page.route === ''
-        ? 'Think TLA+: the best TLA+ tutorial for agentic development'
+        ? 'Think TLA+: an interactive TLA+ tutorial for software engineers in the age of AI agents'
         : `${page.mod?.frontmatter?.title ?? page.label} – Think TLA+`
       : 'Think TLA+'
   }, [page])
@@ -263,10 +264,13 @@ function App() {
             <TlGlyph kind="box" />
           </span>
           Think TLA+
-          <span className="site-logo-tag">the best TLA+ tutorial for agentic development</span>
+          <span className="site-logo-tag">An interactive TLA+ tutorial for software engineers in the age of AI agents</span>
         </a>
         <span className="sf-bar-grow" />
         <Search />
+        <a className="sf-source" href={SOURCE_URL} target="_blank" rel="noopener noreferrer" aria-label="Source code on GitHub" title="Source code on GitHub">
+          <GitHubIcon size={17} />
+        </a>
         <button type="button" className="sf-theme" onClick={cycleTheme} aria-label={`Theme: ${theme}. Change theme.`} title={`Theme: ${theme}`}>
           {theme === 'light' ? '☀' : theme === 'dark' ? '☾' : '◐'}
         </button>
@@ -307,10 +311,10 @@ function App() {
             </nav>
           )}
           <footer className="sf-footer">
-            By <a href="https://www.linkedin.com/in/heqing-ya" target="_blank" rel="noopener noreferrer">Heqing Ya</a>, using <a href="https://www.databricks.com/blog/introducing-omnigent-meta-harness-combine-control-and-share-your-agents" target="_blank" rel="noopener noreferrer">Omnigent</a>,{' '}
-            <a href="https://www.databricks.com/product/artificial-intelligence/unity-gateway" target="_blank" rel="noopener noreferrer">Databricks Unity Gateway</a>, and frontier models:
-            Claude Fable, GPT-6 Astra, and Claude Opus. Every example runs in your browser, and every result is
-            checked against TLC. Single-file edition, built {__BUILD_DATE__}.
+            By <a href="https://www.linkedin.com/in/heqing-ya" target="_blank" rel="noopener noreferrer">Heqing Ya</a>, using <a href="https://www.databricks.com/blog/introducing-omnigent-meta-harness-combine-control-and-share-your-agents" target="_blank" rel="noopener noreferrer">Omnigent</a>{' '}
+            and <a href="https://www.databricks.com/product/artificial-intelligence/unity-gateway" target="_blank" rel="noopener noreferrer">Databricks Unity Gateway</a>. Every
+            example runs in your browser, and every result is checked against TLC. Single-file edition, built {__BUILD_DATE__}.{' '}
+            <SourceLink newTab />
           </footer>
         </main>
         {toc.length > 0 && (
