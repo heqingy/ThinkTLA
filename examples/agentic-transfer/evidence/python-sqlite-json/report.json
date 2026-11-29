@@ -3,7 +3,7 @@
   "language": "python",
   "storage": "sqlite",
   "encoding": "json",
-  "recorded_at": "2026-11-24T01:34:12Z",
+  "recorded_at": "2026-11-29T07:59:47Z",
   "platform": "Linux x86_64",
   "tools": {
     "python": "3.12.11",
@@ -16,8 +16,8 @@
     "java -cp tla2tools.jar pcal.trans -nocfg WireTransferFixed.tla",
     "java -XX:+UseParallelGC -jar tla2tools.jar -workers 1 -noGenerateSpecTE -cleanup -dump dot,actionlabels graph -config WireTransferFixedCheck.cfg WireTransferFixed.tla",
     "python -B -m unittest test_vectors",
-    "python server.py --port 33717 --data evidence/build/python-sqlite-json/mode-fixed/data --test-hooks --gate-url http://127.0.0.1:42771",
-    "python server.py --port 43541 --data evidence/build/python-sqlite-json/mode-fixture/data --test-hooks --gate-url http://127.0.0.1:42771 --fixture read-then-debit"
+    "python server.py --port 47389 --data evidence/build/python-sqlite-json/mode-fixed/data --test-hooks --gate-url http://127.0.0.1:35749",
+    "python server.py --port 48617 --data evidence/build/python-sqlite-json/mode-fixture/data --test-hooks --gate-url http://127.0.0.1:35749 --fixture read-then-debit"
   ],
   "spec_copies": {
     "checked": true,
@@ -121,8 +121,8 @@
           "outcome": {
             "passed": true,
             "ok": [
-              true,
-              false
+              false,
+              true
             ],
             "balances": {
               "alice": 0,
@@ -188,13 +188,13 @@
               "1": {
                 "id": 1,
                 "amount": 2,
-                "ok": true,
+                "ok": false,
                 "phase": "done"
               },
               "2": {
                 "id": 2,
                 "amount": 2,
-                "ok": false,
+                "ok": true,
                 "phase": "done"
               }
             },
@@ -251,7 +251,7 @@
                 "n": 3,
                 "seq": 1491,
                 "action": "CheckAndWithdraw",
-                "id": 1,
+                "id": 2,
                 "state": {
                   "balance": {
                     "alice": 0,
@@ -262,18 +262,66 @@
                     2
                   ],
                   "ok": [
-                    true,
-                    false
+                    false,
+                    true
                   ],
                   "pc": [
-                    "Deposit",
-                    "CheckAndWithdraw"
+                    "CheckAndWithdraw",
+                    "Deposit"
                   ]
                 }
               },
               {
                 "n": 4,
                 "seq": 1492,
+                "action": "Deposit",
+                "id": 2,
+                "state": {
+                  "balance": {
+                    "alice": 0,
+                    "bob": 2
+                  },
+                  "amount": [
+                    2,
+                    2
+                  ],
+                  "ok": [
+                    false,
+                    true
+                  ],
+                  "pc": [
+                    "CheckAndWithdraw",
+                    "Done"
+                  ]
+                }
+              },
+              {
+                "n": 5,
+                "seq": 1493,
+                "action": "CheckAndWithdraw",
+                "id": 1,
+                "state": {
+                  "balance": {
+                    "alice": 0,
+                    "bob": 2
+                  },
+                  "amount": [
+                    2,
+                    2
+                  ],
+                  "ok": [
+                    false,
+                    true
+                  ],
+                  "pc": [
+                    "Deposit",
+                    "Done"
+                  ]
+                }
+              },
+              {
+                "n": 6,
+                "seq": 1494,
                 "action": "Deposit",
                 "id": 1,
                 "state": {
@@ -286,56 +334,8 @@
                     2
                   ],
                   "ok": [
-                    true,
-                    false
-                  ],
-                  "pc": [
-                    "Done",
-                    "CheckAndWithdraw"
-                  ]
-                }
-              },
-              {
-                "n": 5,
-                "seq": 1493,
-                "action": "CheckAndWithdraw",
-                "id": 2,
-                "state": {
-                  "balance": {
-                    "alice": 0,
-                    "bob": 2
-                  },
-                  "amount": [
-                    2,
-                    2
-                  ],
-                  "ok": [
-                    true,
-                    false
-                  ],
-                  "pc": [
-                    "Done",
-                    "Deposit"
-                  ]
-                }
-              },
-              {
-                "n": 6,
-                "seq": 1494,
-                "action": "Deposit",
-                "id": 2,
-                "state": {
-                  "balance": {
-                    "alice": 0,
-                    "bob": 2
-                  },
-                  "amount": [
-                    2,
-                    2
-                  ],
-                  "ok": [
-                    true,
-                    false
+                    false,
+                    true
                   ],
                   "pc": [
                     "Done",
@@ -354,8 +354,8 @@
                 2
               ],
               "ok": [
-                true,
-                false
+                false,
+                true
               ],
               "pc": [
                 "Done",
@@ -364,7 +364,7 @@
             }
           },
           "warnings": [],
-          "seconds": 0.053,
+          "seconds": 0.052,
           "passed": true
         },
         {
@@ -455,23 +455,23 @@
                 "n": 1,
                 "seq": 1495,
                 "action": "Start",
-                "id": 1,
+                "id": 2,
                 "state": {
                   "balance": {
                     "alice": 2,
                     "bob": 0
                   },
                   "amount": [
-                    1,
-                    0
+                    0,
+                    1
                   ],
                   "ok": [
                     false,
                     false
                   ],
                   "pc": [
-                    "CheckAndWithdraw",
-                    "Start"
+                    "Start",
+                    "CheckAndWithdraw"
                   ]
                 }
               },
@@ -479,7 +479,7 @@
                 "n": 2,
                 "seq": 1496,
                 "action": "Start",
-                "id": 2,
+                "id": 1,
                 "state": {
                   "balance": {
                     "alice": 2,
@@ -503,7 +503,7 @@
                 "n": 3,
                 "seq": 1497,
                 "action": "CheckAndWithdraw",
-                "id": 2,
+                "id": 1,
                 "state": {
                   "balance": {
                     "alice": 1,
@@ -514,12 +514,12 @@
                     1
                   ],
                   "ok": [
-                    false,
-                    true
+                    true,
+                    false
                   ],
                   "pc": [
-                    "CheckAndWithdraw",
-                    "Deposit"
+                    "Deposit",
+                    "CheckAndWithdraw"
                   ]
                 }
               },
@@ -527,7 +527,7 @@
                 "n": 4,
                 "seq": 1498,
                 "action": "Deposit",
-                "id": 2,
+                "id": 1,
                 "state": {
                   "balance": {
                     "alice": 1,
@@ -538,12 +538,12 @@
                     1
                   ],
                   "ok": [
-                    false,
-                    true
+                    true,
+                    false
                   ],
                   "pc": [
-                    "CheckAndWithdraw",
-                    "Done"
+                    "Done",
+                    "CheckAndWithdraw"
                   ]
                 }
               },
@@ -551,7 +551,7 @@
                 "n": 5,
                 "seq": 1499,
                 "action": "CheckAndWithdraw",
-                "id": 1,
+                "id": 2,
                 "state": {
                   "balance": {
                     "alice": 0,
@@ -566,8 +566,8 @@
                     true
                   ],
                   "pc": [
-                    "Deposit",
-                    "Done"
+                    "Done",
+                    "Deposit"
                   ]
                 }
               },
@@ -575,7 +575,7 @@
                 "n": 6,
                 "seq": 1500,
                 "action": "Deposit",
-                "id": 1,
+                "id": 2,
                 "state": {
                   "balance": {
                     "alice": 0,
@@ -660,7 +660,7 @@
             "tlc": "Model checking completed. No error has been found."
           },
           "runtime": {
-            "samples": 4,
+            "samples": 8,
             "failed_samples": 0,
             "available": true,
             "violations": [],
@@ -868,7 +868,7 @@
             }
           },
           "warnings": [],
-          "seconds": 0.052,
+          "seconds": 0.043,
           "passed": true
         }
       ],
@@ -1163,10 +1163,10 @@
             "tlc": "Error: Deadlock reached.",
             "unmatched_event": 2,
             "unmatched": "event 2: Start(2) observed {'balance': {'alice': 2, 'bob': 0}, 'amount': [2, 2], 'ok': [True, False], 'pc': ['CheckAndWithdraw', 'CheckAndWithdraw']}",
-            "output_tail": "Linting of module WireTransferFixed\nLinting of module TraceData\nLinting of module AgentTransferTrace\nStarting... (2026-11-24 01:34:53)\nComputing initial states...\nFinished computing initial states: 1 distinct state generated at 2026-11-24 01:34:53.\nError: Deadlock reached.\nError: The behavior up to this point is:\nState 1: <Initial predicate>\n/\\ balance = [alice |-> 2, bob |-> 0]\n/\\ i = 1\n/\\ ok = <<FALSE, FALSE>>\n/\\ amount = <<0, 0>>\n/\\ pc = <<\"Start\", \"Start\">>\n\nState 2: <TraceNext line 29, col 17 to line 32, col 29 of module AgentTransferTrace>\n/\\ balance = [alice |-> 2, bob |-> 0]\n/\\ i = 2\n/\\ ok = <<FALSE, FALSE>>\n/\\ amount = <<2, 0>>\n/\\ pc = <<\"CheckAndWithdraw\", \"Start\">>\n\n2 states generated, 2 distinct states found, 0 states left on queue.\nThe depth of the complete state graph search is 2.\nFinished in 00s at (2026-11-24 01:34:53)"
+            "output_tail": "Linting of module WireTransferFixed\nLinting of module TraceData\nLinting of module AgentTransferTrace\nStarting... (2026-11-29 08:00:28)\nComputing initial states...\nFinished computing initial states: 1 distinct state generated at 2026-11-29 08:00:28.\nError: Deadlock reached.\nError: The behavior up to this point is:\nState 1: <Initial predicate>\n/\\ balance = [alice |-> 2, bob |-> 0]\n/\\ i = 1\n/\\ ok = <<FALSE, FALSE>>\n/\\ amount = <<0, 0>>\n/\\ pc = <<\"Start\", \"Start\">>\n\nState 2: <TraceNext line 29, col 17 to line 32, col 29 of module AgentTransferTrace>\n/\\ balance = [alice |-> 2, bob |-> 0]\n/\\ i = 2\n/\\ ok = <<FALSE, FALSE>>\n/\\ amount = <<2, 0>>\n/\\ pc = <<\"CheckAndWithdraw\", \"Start\">>\n\n2 states generated, 2 distinct states found, 0 states left on queue.\nThe depth of the complete state graph search is 2.\nFinished in 00s at (2026-11-29 08:00:28)"
           },
           "runtime": {
-            "samples": 8,
+            "samples": 9,
             "failed_samples": 0,
             "available": true,
             "violations": [
@@ -1380,7 +1380,7 @@
             }
           },
           "warnings": [],
-          "seconds": 0.068,
+          "seconds": 0.076,
           "passed": false
         },
         {
@@ -1428,10 +1428,10 @@
             "tlc": "Error: Deadlock reached.",
             "unmatched_event": 2,
             "unmatched": "event 2: Start(2) observed {'balance': {'alice': 2, 'bob': 0}, 'amount': [1, 1], 'ok': [True, False], 'pc': ['CheckAndWithdraw', 'CheckAndWithdraw']}",
-            "output_tail": "Linting of module WireTransferFixed\nLinting of module TraceData\nLinting of module AgentTransferTrace\nStarting... (2026-11-24 01:34:53)\nComputing initial states...\nFinished computing initial states: 1 distinct state generated at 2026-11-24 01:34:54.\nError: Deadlock reached.\nError: The behavior up to this point is:\nState 1: <Initial predicate>\n/\\ balance = [alice |-> 2, bob |-> 0]\n/\\ i = 1\n/\\ ok = <<FALSE, FALSE>>\n/\\ amount = <<0, 0>>\n/\\ pc = <<\"Start\", \"Start\">>\n\nState 2: <TraceNext line 29, col 17 to line 32, col 29 of module AgentTransferTrace>\n/\\ balance = [alice |-> 2, bob |-> 0]\n/\\ i = 2\n/\\ ok = <<FALSE, FALSE>>\n/\\ amount = <<1, 0>>\n/\\ pc = <<\"CheckAndWithdraw\", \"Start\">>\n\n2 states generated, 2 distinct states found, 0 states left on queue.\nThe depth of the complete state graph search is 2.\nFinished in 00s at (2026-11-24 01:34:54)"
+            "output_tail": "Linting of module WireTransferFixed\nLinting of module TraceData\nLinting of module AgentTransferTrace\nStarting... (2026-11-29 08:00:29)\nComputing initial states...\nFinished computing initial states: 1 distinct state generated at 2026-11-29 08:00:29.\nError: Deadlock reached.\nError: The behavior up to this point is:\nState 1: <Initial predicate>\n/\\ balance = [alice |-> 2, bob |-> 0]\n/\\ i = 1\n/\\ ok = <<FALSE, FALSE>>\n/\\ amount = <<0, 0>>\n/\\ pc = <<\"Start\", \"Start\">>\n\nState 2: <TraceNext line 29, col 17 to line 32, col 29 of module AgentTransferTrace>\n/\\ balance = [alice |-> 2, bob |-> 0]\n/\\ i = 2\n/\\ ok = <<FALSE, FALSE>>\n/\\ amount = <<1, 0>>\n/\\ pc = <<\"CheckAndWithdraw\", \"Start\">>\n\n2 states generated, 2 distinct states found, 0 states left on queue.\nThe depth of the complete state graph search is 2.\nFinished in 00s at (2026-11-29 08:00:29)"
           },
           "runtime": {
-            "samples": 12,
+            "samples": 10,
             "failed_samples": 0,
             "available": true,
             "violations": [],
@@ -1639,7 +1639,7 @@
             }
           },
           "warnings": [],
-          "seconds": 0.068,
+          "seconds": 0.077,
           "passed": false
         },
         {
@@ -1683,7 +1683,7 @@
             "tlc": "Model checking completed. No error has been found."
           },
           "runtime": {
-            "samples": 10,
+            "samples": 8,
             "failed_samples": 0,
             "available": true,
             "violations": [],
@@ -1891,7 +1891,7 @@
             }
           },
           "warnings": [],
-          "seconds": 0.056,
+          "seconds": 0.062,
           "passed": true
         }
       ],
@@ -2130,7 +2130,7 @@
   "sources": {
     "variants/python-sqlite-json/.python-version": "7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d",
     "variants/python-sqlite-json/README.md": "7fddf1894ddac050911c1e7975ace27bf4acc12f6355ff7a56afccfc023cb4e7",
-    "variants/python-sqlite-json/core.py": "91d437435ef57dee507bf5db1fec9c37a152b78ac3dee93753aa4a9724a9a9d3",
+    "variants/python-sqlite-json/core.py": "e6449f8af0aa53397fa668509e76b443d9f1427ec6d4bb9a2ae1f084fe9894d6",
     "variants/python-sqlite-json/mapping.json": "6564ca99f9876f75a7ed7933e3c03f7dd5c61c1a5a46d80290dbd80d93a93d20",
     "variants/python-sqlite-json/pyproject.toml": "a29cbca5b0cf95c71fea6a484f48e1a0f01091c452e038eaaa8f0b0712e58cb5",
     "variants/python-sqlite-json/server.py": "5c16e9648b1c57edbc9238c6433475da9d325132aee2ff46f9d68e70a551d288",

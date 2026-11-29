@@ -63,7 +63,7 @@ export function AgenticImplMatrix() {
                     <code className="ag-action">{a}</code>
                   </span>
                   <span role="cell">
-                    <CodeRef file={x.file} path={dir + x.file} line={x.line} name={x.function} stacked />
+                    <CodeRef file={x.file} path={dir + x.file} line={x.line} name={x.function} stacked block />
                   </span>
                   <span role="cell" className="ag-atomic">
                     one <code>Store.atomically</code> step, on{' '}

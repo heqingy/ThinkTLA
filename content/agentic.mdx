@@ -1,0 +1,259 @@
+---
+title: Build with AI agents
+description: Agentic development with TLA+. Agents write the code; a checked TLA+ spec is the bridge from words to code. One spec, three agent-written builds, the checks that show what each build preserves, and how to reproduce it and apply it to your project.
+---
+
+import { AgentTip, ChapterQuestion } from '../components/ChapterIntro.tsx'
+import { AgenticFindings, AgenticPrompts } from '../components/AgenticPrompts.tsx'
+import { AgenticImplMatrix } from '../components/AgenticImplMatrix.tsx'
+import { AgenticCore } from '../components/AgenticCore.tsx'
+import { AgenticReplay } from '../components/AgenticReplay.tsx'
+import { AgenticRevisions } from '../components/AgenticRevisions.tsx'
+import { AgenticToyFlow } from '../components/AgenticToyFlow.tsx'
+import { AgenticWorkflow } from '../components/AgenticWorkflow.tsx'
+import { Challenge } from '../components/Challenge.tsx'
+import { Code } from '../components/Code.tsx'
+import { FilePreviewHost } from '../components/FilePreview.tsx'
+import { SpecDiff } from '../components/SpecDiff.tsx'
+import { SpecFiles, SpecLink } from '../components/SpecFiles.tsx'
+import { FileLink } from '../components/agentic-ui.tsx'
+import { CODE_PATHS } from '../lib/agentic.ts'
+
+export const RUN_CHECKS = `curl -LO https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+uv run --python 3.12 tools/check.py selftest              # the tools, on a test-only fake server
+uv run --python 3.12 tools/check.py python-sqlite-json
+uv run --python 3.12 tools/check.py go-ledger-json
+uv run --python 3.12 tools/check.py rust-sqlite-protobuf`
+
+# Build with AI agents
+
+<ChapterQuestion q="How do you know the code preserves the design you checked?">
+  Agents can write the code now. What's left is knowing whether it still does what the design says.
+  Here TLA+ is the bridge: a natural-language spec becomes a checked TLA+ spec, the spec becomes a
+  contract, and the contract is how you check what each agent built.
+</ChapterQuestion>
+
+The example is the wire transfer: Alice has 2, Bob has 0, and two transfers run at once. Its
+fixed spec makes checking the balance and withdrawing one atomic step, so no interleaving overdraws
+Alice. This page reuses that spec unchanged and adds no TLA+. The [shared counter](/counter/model)
+and the [wire transfer](/wire-transfer) build it up, if you haven't read them.
+
+The page ends with how to reproduce the example and apply it to your own design:
+[Reproduce it, then apply it to your project](#reproduce-it-then-apply-it-to-your-project).
+
+<AgenticWorkflow />
+
+## Seven stages, each with a gate
+
+Each stage leaves an artifact the next one reads, and a gate decides whether it may. Two rules hold
+it together:
+
+- **People approve the contract before code exists.** Agents report problems in it. Only the owner
+  changes it.
+- **A reviewer has to show a failure:** the rule it breaks, the code and a reproducer. Without one, a
+  finding is a question, not a blocker.
+
+Findings go back into the context and the contract. They never relax the acceptance rules of the
+build in progress.
+
+Stage 2's animation is an interactive figure of the key behavior, with concrete numbers, that people
+step through to review the design without reading a spec. This example's animates the race; the
+second aside below shows how two prompts refined it.
+
+<details className="aside">
+<summary>**The stages as a table:** each one's artifact and gate.</summary>
+
+| Stage | Artifact | Gate |
+| --- | --- | --- |
+| 1. Context | `context.md`: decisions, constraints, open questions, sources | The owner confirms nothing essential is missing |
+| 2. Design | `design.md` and an animation of the key behavior | People review the direction |
+| 3. Contract | The TLA+ spec, and the implementation spec: API, storage, atomic steps, test hooks | TLC passes; the owner approves both |
+| 4. Build | A core state machine, adapters, and a map from spec to code | Only allowed paths change; the structure check passes |
+| 5. Generated checks | Step, refusal and failure-path tests, forced overlaps, trace and runtime checks | All pass; every seeded bug is caught |
+| 6. Independent review | Findings, each with the broken rule, the code and a reproducer | No open finding; the owner settles disputes |
+| 7. PR and evidence | The PR and its evidence report | A person approves; people own the rollout |
+
+</details>
+
+<details className="aside">
+<summary>**Stage 2 in practice:** the race animation, revision by revision, with its two prompts as sent.</summary>
+
+<AgenticRevisions />
+</details>
+
+## A toy example, stage by stage
+
+Here are the same stages with the example's files. One contract went to three agents, who didn't
+talk to each other. The middle panel follows one spec action to its code and its tests.
+
+<AgenticToyFlow />
+
+## From one spec to any implementation
+
+A real project needs one implementation. This example has three, to show how little it takes once
+the implementation spec, `architecture.md`, is written. Each build's `mapping.json` says where each
+spec action lives, and `check.py` checks that the code is there.
+
+<AgenticImplMatrix />
+
+`check.py` also takes all 96 steps of the bounded model, and tries all 284 forbidden ones, through
+each build's test interface.
+
+## How the code follows the spec
+
+Every build has the same shape. The core has one function per TLA+ action: the guard first, then
+the spec's assignments in order, each with a comment quoting its spec line. It never touches SQL,
+files or HTTP. It reads and writes through two interfaces, `Store.atomically` and `Tx`, and adapters
+supply the rest. So the core is the part you review next to the spec, line by line.
+
+<AgenticCore />
+
+A unit test can drive the core in any order, so TLC's counterexample becomes one. Its six steps
+take a core with separate check and withdraw steps to Alice −1. The fixed core refuses transfer 2.
+
+## The race comes back in code
+
+The spec is fixed, but code can bring the race back. Two builds carry a deliberate bug, a fixture,
+behind a flag. Python's is in its core: check and withdraw as two atomic steps. Go's is
+in its storage adapter: a `LedgerStore` whose `atomically` locks only within one process, with two
+processes running. Its core is the fixed one, so every core unit test passes.
+
+<Challenge question="The Python fixture passes all 96 steps of the bounded model, one step at a time. Would more tests like those catch it?">
+  No. The steps run one at a time, so nothing happens between the fixture's read and its write. The
+  bug needs two transfers to overlap. `check.py` forces that overlap with a gate, and three checks
+  fail: the outcome (Alice ends at −2), the TLC trace check, and the runtime check.
+</Challenge>
+
+Here is that run, as the build recorded it.
+
+<AgenticReplay />
+
+The trace check rejects the run at event 2, before any money moves: transfer 1's `ok` is TRUE before
+its withdrawal, a state the one-step spec never has. The runtime check notices only at event 5, once
+Alice is at −2. For Go, the trace check rejects event 4, the second withdrawal.
+
+The fix, with the flag resolved and the comments left out:
+
+<SpecDiff
+  before={CODE_PATHS[0].fixture}
+  after={CODE_PATHS[0].fixed}
+  afterLabel="Fixed path"
+  variantLabel="Build"
+  variants={CODE_PATHS.map((p) => ({
+    value: p.id,
+    label: p.id === 'python-sqlite-json' ? 'Python: check, then withdraw' : 'Go: a lock per process',
+    before: p.fixture,
+    after: p.fixed,
+    lang: p.lang,
+    title: `${p.file}: ${p.fixtureFlags} → ${p.fixedFlags}`,
+  }))}
+/>
+
+## What each gate establishes
+
+| Check | What it shows | What it doesn't |
+| --- | --- | --- |
+| Model check | The rules hold in every state of the bounded model: two transfers, amounts 1 or 2 | Anything about the code |
+| Step tests | Each allowed step reaches the spec's next state; each forbidden step is refused | Races: steps run one at a time |
+| Core unit tests | The core takes every step and failure path, on both stores | An adapter that isn't atomic across processes |
+| Structure check | One core function per action, no I/O in the core, a map to real lines | That the core is right: read it next to the spec |
+| Forced overlaps | The risky interleaving ends the way the spec allows | Schedules nobody forced |
+| Trace check | Each recorded run is a behavior of the spec | Runs nobody recorded |
+| Runtime checks | The rules held in every sample | Prevention: only the code prevents a violation |
+| Seeded bugs | Every check can fail: each bug is caught by its own check | Bugs nobody seeded |
+| Independent review | Problems no gated check could see, with reproducers | Completeness: a model can miss things |
+
+The step tests also trust each build's projection of its state onto the spec's: a wrong projection
+could hide a wrong build. Crashes, retries, recovery and authentication are out of scope. A finite
+trace says nothing about whether every transfer eventually finishes.
+
+## What the run showed
+
+- **Every build passed every gate.** On both stores, each core took all 96 steps, refused all 284
+  forbidden ones and passed 3 of 3 failure paths. Each service also passed 3 forced overlaps and 5
+  probes. Each of the self-test's 18 seeded bugs was caught by the check written for it.
+- **The deliberate bugs were caught where they live.** Python's, in the core, by the forced overlap.
+  Go's, in the adapter, only by checks where two processes act at once: the overlap and a
+  stale-request probe.
+- **The builders reported contract problems instead of working around them:** a build command that
+  failed outside a git checkout, and evidence hashes that skipped the lockfiles. The owner fixed
+  both.
+- **Review converged in three rounds.** A different model reviewed each build and the tools. Its
+  second round found a bug in a check: a probe passed when the competing request had failed. After
+  the refactor, it found nothing wrong in the cores and five issues in Go's storage adapter. With a
+  small core, review moves to the adapters.
+- **Its best finding is one no gated check could see:** under real concurrency, the Go build could answer
+  a finished transfer with an empty result.
+
+<details className="aside">
+<summary>**The findings, as reported,** with reproducers and decisions.</summary>
+
+<AgenticFindings />
+
+Every review is in <SpecLink set="agentic-transfer" file="reviews/tools.md">reviews/</SpecLink>.
+</details>
+
+## Reproduce it, then apply it to your project
+
+The whole example is one folder: the artifacts, the spec, the three builds, the tools, the prompts,
+and the evidence.
+
+1. **Download the folder.** Read any file here, or download it all as a zip.
+
+   <SpecFiles set="agentic-transfer" />
+
+2. **Run the checks on a build, and see the same evidence.** You need Java 11 or newer
+   ([Run TLC locally](/run-tlc) has the setup) and [uv](https://docs.astral.sh/uv/), plus Go or Rust
+   for those builds.
+
+   <AgentTip />
+
+   <Code lang="shell" code={RUN_CHECKS} />
+
+   Each run prints a summary line and writes `evidence/<build>/report.json`. It exits 0 when the
+   fixed build passes every check and its fixture, if it has one, is caught. Compare the line with
+   the folder's <FileLink file="evidence/python-sqlite-json/summary.txt">summary.txt</FileLink>.
+
+3. **Reuse the prompts on your own design,** one stage at a time, with your agent. Each template's
+   number is its stage.
+   - **Context:** <FileLink file="prompts/templates/1-context.md" />. The example's is
+     <FileLink file="context.md" />.
+   - **Design:** <FileLink file="prompts/templates/2-design.md" />, and
+     <FileLink file="prompts/templates/2-animation.md" /> for the animation. The example's are
+     <FileLink file="design.md" /> and
+     <FileLink file="prompts/as-sent/animation-revisions.md">the animation's prompts, as sent</FileLink>.
+   - **Contract:** <FileLink file="prompts/templates/3-contract.md" /> asks for a TLA+ spec and an
+     implementation spec shaped like <FileLink file="spec/WireTransferFixed.tla" /> and
+     <FileLink file="architecture.md" />, and for answers to the questions in step 4.
+   - **Build:** <FileLink file="prompts/templates/4-implementation.md" />, one agent per build
+     (<FileLink file="prompts/as-sent/python-sqlite-json.md">the Python build's prompt, as sent</FileLink>).
+   - **Generated checks:** <FileLink file="prompts/templates/5-checks.md" /> has your agent adapt
+     the tools to your spec: test vectors from TLC's state graph
+     (<FileLink file="tools/gen_vectors.py" />), each step and each forced overlap through the test
+     interface (<FileLink file="tools/gen_conformance.py" />,
+     <FileLink file="tools/scenarios.py" />), a trace module, runtime checks of the invariants, and
+     a seeded bug for each check. <FileLink file="tools/check.py" /> runs them all.
+   - **Review:** <FileLink file="prompts/templates/6-review.md" />, for a model that didn't write the
+     code. Its findings are in <FileLink file="reviews/tools.md" folder>reviews/</FileLink>.
+   - **Evidence:** attach the run's <FileLink file="evidence/python-sqlite-json/report.json">report.json</FileLink>
+     and summary line to the PR.
+
+   Every template and every prompt as sent, side by side:
+
+   <AgenticPrompts />
+
+4. **Before any build, approve the contract yourself.** The rest depends on this gate, and it's
+   yours. Read the spec, the way the [shared counter](/counter/model) taught you, and check the
+   agent's answers:
+   - **Left out:** everything the real system has that the model doesn't (crashes, retries,
+     timeouts, other clients) is listed, and each is safe to leave out.
+   - **One step:** each action is one atomic step in the code. If the code can't run it in one step,
+     it's two actions, and TLC runs again: the wire transfer's race was exactly that split.
+   - **Properties:** each reads as a sentence you agree with, and one fails on the design without
+     the fix.
+   - **Bounds:** you know what the bounds miss, and the case you worry about fits inside them.
+   - **Fairness:** each "eventually" property names the steps that must keep getting a turn, and
+     the real system gives them one.
+   - **The counterexample:** you can say what in the system takes each of its steps.
+
+<FilePreviewHost />

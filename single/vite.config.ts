@@ -17,6 +17,7 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter'
 import remarkSmartypants from 'remark-smartypants'
+import remarkHeadingId from './remark-heading-id.ts'
 import { defineConfig, type Plugin } from 'vite'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import { buildSearchIndex } from './search-index.ts'
@@ -73,6 +74,7 @@ export default defineConfig({
           [remarkMdxFrontmatter, { name: 'frontmatter' }],
           remarkGfm,
           remarkMath,
+          remarkHeadingId,
           remarkSmartypants,
         ],
         rehypePlugins: [rehypeSlug, rehypeKatex],

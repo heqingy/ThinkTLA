@@ -1,4 +1,4 @@
-// Data for the "Agentic development with TLA+" chapter. Everything the widgets
+// Data for the "Build with AI agents" page (/agentic). Everything the widgets
 // show comes from examples/agentic-transfer, through the folder's manifest
 // (lib/examples/agentic-transfer.gen.ts): the artifacts, each build's
 // mapping.json, and the evidence check.py recorded. Nothing here is typed in by
@@ -6,6 +6,7 @@
 // against the folder.
 
 import { EXAMPLE_SETS } from './spec-files.ts'
+import { functionBody } from './function-body.ts'
 import { inFlight, moneyWithInFlight, noOverdrafts, wireSpec, type Pc, type WireState } from './wire-transfer.ts'
 
 export type VariantId = 'python-sqlite-json' | 'go-ledger-json' | 'rust-sqlite-protobuf'
@@ -154,81 +155,12 @@ export function runtimeOf(s: RecState) {
   return { noOverdrafts: noOverdrafts(w), inFlight: inFlight(w), conserved: moneyWithInFlight(w), w }
 }
 
-// ---------- One requirement through the artifacts ----------
+// ---------- Anchors ----------
 
 /** Find lines: the first line containing `from`, through the first line at or after it containing `to`. */
 export type Anchor = { file: string; from: string; to?: string }
 
-export type Pane = 'context' | 'design' | 'spec' | 'contract' | 'code'
-
 export type CoreAction = 'Start' | 'CheckAndWithdraw' | 'Deposit'
-
-/** Code found by an anchor, or the core function mapping.json names for an action. */
-export type CodeRef = Anchor | { core: CoreAction }
-
-export type Stop = {
-  id: string
-  title: string
-  /** One sentence: what this requirement is. */
-  says: string
-  at: Record<Exclude<Pane, 'code'>, Anchor>
-  /** In each build: the code. */
-  code: Record<VariantId, CodeRef>
-  /** Show the mapping.json line for this action above the code. */
-  mappingAction?: CoreAction
-}
-
-export const STOPS: Stop[] = [
-  {
-    id: 'one-step',
-    title: 'Check and withdraw are one step',
-    says: 'The fix for the race: no other transfer can act between the check and the withdrawal.',
-    at: {
-      context: { file: 'context.md', from: '| Check and withdraw are one step' },
-      design: { file: 'design.md', from: '2. **CheckAndWithdraw:**', to: 'withdrawal happen in one step' },
-      spec: { file: 'spec/WireTransferFixed.tla', from: '  CheckAndWithdraw:', to: '    end if;' },
-      contract: { file: 'architecture.md', from: '- The fixed CheckAndWithdraw is the core', to: 'That transaction is what makes the check and the debit one step' },
-    },
-    mappingAction: 'CheckAndWithdraw',
-    code: {
-      'python-sqlite-json': { core: 'CheckAndWithdraw' },
-      'go-ledger-json': { core: 'CheckAndWithdraw' },
-      'rust-sqlite-protobuf': { core: 'CheckAndWithdraw' },
-    },
-  },
-  {
-    id: 'in-flight',
-    title: 'Money in flight is counted, not an alarm',
-    says: 'Between the withdrawal and the deposit, the money is in neither account. The invariant counts it.',
-    at: {
-      context: { file: 'context.md', from: '| Deposit stays a separate step' },
-      design: { file: 'design.md', from: 'Between steps 2 and 3 the money is **in flight**', to: 'Alice + Bob + InFlight = 2' },
-      spec: { file: 'spec/WireTransferFixed.tla', from: '\\* Money withdrawn by a transfer', to: 'MoneyConservedWithInFlight ==' },
-      contract: { file: 'architecture.md', from: '  - `in_flight`:', to: '  - `conserved_with_in_flight`:' },
-    },
-    code: {
-      'python-sqlite-json': { file: 'variants/python-sqlite-json/server.py', from: '    def invariants(self)', to: '"pending": sorted(' },
-      'go-ledger-json': { file: 'variants/go-ledger-json/main.go', from: 'flight, pending := 0, []int{}', to: '"alice": a, "bob": b, "in_flight": flight' },
-      'rust-sqlite-protobuf': { file: 'variants/rust-sqlite-protobuf/src/service.rs', from: 'pub fn invariants(&self)', to: 'Ok(Invariants {' },
-    },
-  },
-  {
-    id: 'bounded',
-    title: 'Two transfers, amounts 1 or 2',
-    says: 'The builds implement exactly what TLC checked, and refuse everything else.',
-    at: {
-      context: { file: 'context.md', from: '- **Bounded on purpose:**', to: 'with 0. That is what TLC checked' },
-      design: { file: 'design.md', from: 'Two transfers that each want 2 can overlap.', to: 'Alice ends at -2.' },
-      spec: { file: 'spec/WireTransferFixed.tla', from: 'fair process transfer', to: '    end with;' },
-      contract: { file: 'architecture.md', from: '- `id` must be 1 or 2, `amount` 1 or 2', to: '- `id` must be 1 or 2, `amount` 1 or 2' },
-    },
-    code: {
-      'python-sqlite-json': { file: 'variants/python-sqlite-json/server.py', from: 'def one_or_two(value, name: str)', to: '    return value' },
-      'go-ledger-json': { file: 'variants/go-ledger-json/main.go', from: 'case route == "POST /transfers":', to: 'fail(w, 400, "id and amount must be 1 or 2")' },
-      'rust-sqlite-protobuf': { file: 'variants/rust-sqlite-protobuf/src/main.rs', from: '(Method::Post, "/transfers") => {', to: 'return Ok(error(400, "id and amount must be 1 or 2"));' },
-    },
-  },
-]
 
 /** The 1-based [first, last] lines an anchor marks, or null if the file or a line is missing. */
 export function findRange(text: string | undefined, a: Anchor): [number, number] | null {
@@ -241,20 +173,19 @@ export function findRange(text: string | undefined, a: Anchor): [number, number]
   return end < 0 ? null : [start + 1, end + 1]
 }
 
-/** Where a stop's code is in one build: the file and the 1-based range, or null. */
-export function resolveCode(data: Agentic, variant: VariantId, ref: CodeRef): { file: string; range: [number, number] } | null {
-  if ('core' in ref) {
-    const m = data.mappings[variant]
-    const place = m && isV2(m) ? m.core[ref.core] : undefined
-    if (!place) return null
-    const file = `variants/${variant}/${place.file}`
-    const text = data.files[file]
-    if (!text) return null
-    const body = functionBody(text, place.line).replace(/\s+$/, '')
-    return { file, range: [place.line, place.line + body.split('\n').length - 1] }
-  }
-  const range = findRange(data.files[ref.file], ref)
-  return range ? { file: ref.file, range } : null
+/**
+ * The 1-based [first, last] lines of a PlusCal label's step in the spec: from `  Action:` to the
+ * line before the next label (or `end process`), without trailing blank lines.
+ */
+export function actionRange(spec: string, action: string): [number, number] | null {
+  const lines = spec.split('\n')
+  const i = lines.findIndex((l) => new RegExp(`^\\s*${action}:`).test(l))
+  if (i < 0) return null
+  const indent = lines[i].length - lines[i].trimStart().length
+  let j = i + 1
+  while (j < lines.length && !(lines[j].trim() && lines[j].length - lines[j].trimStart().length <= indent)) j++
+  while (j - 1 > i && !lines[j - 1].trim()) j--
+  return [i + 1, j]
 }
 
 // ---------- The code each mode runs ----------
@@ -455,23 +386,7 @@ export const CONTRACT_CALLS: Record<'Start' | 'CheckAndWithdraw' | 'Deposit', st
 
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase())
 
-/**
- * The body of the function that starts at `line`: up to the next function definition at the
- * same or a lower indent (Python `def`, Go `func`, Rust `fn`), at most 80 lines.
- */
-export function functionBody(text: string, line: number): string {
-  const lines = text.split('\n')
-  const first = lines[line - 1] ?? ''
-  const indent = first.length - first.trimStart().length
-  const out = [first]
-  for (let i = line; i < lines.length && out.length < 80; i++) {
-    const l = lines[i]
-    const ind = l.length - l.trimStart().length
-    if (l.trim() && ind <= indent && /^(\s*)(async\s+)?(def|func|fn|pub\s+fn|pub\(crate\)\s+fn|impl|class)\b/.test(l)) break
-    out.push(l)
-  }
-  return out.join('\n')
-}
+export { functionBody } from './function-body.ts'
 
 const callsIn = (body: string) =>
   TX_METHODS.filter((m) => new RegExp(`\\btx\\.(${m}|${camel(m)}|${camel(m).replace(/^./, (c) => c.toUpperCase())})\\s*\\(`).test(body))
@@ -541,4 +456,147 @@ export type Vectors = {
     about: string
     split: { steps: { action: string; id: number; amount?: number }[]; after: { balance: { alice: number; bob: number } }[]; violates?: Record<string, number> }
   }[]
+}
+
+// ---------- A toy example, stage by stage (AgenticToyFlow) ----------
+// The workflow's seven stages, with the example's own files in each one, and
+// one spec action traced from the TLA+ spec to the core and to its tests.
+// Every path, line and count comes from the manifest; lib/agentic.test.ts
+// checks that each path exists.
+
+/** The unit-test file that runs spec/vectors.json through each build's core. */
+export const UNIT_TESTS: Record<VariantId, string> = {
+  'python-sqlite-json': 'test_vectors.py',
+  'go-ledger-json': 'core_test.go',
+  'rust-sqlite-protobuf': 'tests/vectors.rs',
+}
+
+export type ToyFile = { path: string; label?: string; line?: number; end?: number; block?: boolean }
+export type ToyRow = { cap: string; files?: ToyFile[]; fact?: string }
+export type ToyCard = {
+  n: number
+  title: string
+  tone: 'ink' | 't1'
+  rows: ToyRow[]
+  foot?: { text: string; file?: ToyFile; tone?: 'warn' | 'muted' }
+}
+export type ToyModel = {
+  cards: ToyCard[]
+  /** The traced action: its spec line, its core function, its vectors, and the tests that call it. */
+  trace: { specLine: number; specEnd: number; core: Place; edges: number; refusals: number; unit: ToyFile }
+  verdict: string
+  /** Every file the diagram links to, for tests. */
+  files: ToyFile[]
+}
+
+const baseName = (p: string) => p.split('/').pop() ?? p
+
+export function toyModel(data: Agentic, id: VariantId, action: CoreAction): ToyModel | null {
+  const m = data.mappings[id]
+  const r = data.reports[id]
+  const spec = data.files['spec/WireTransferFixed.tla']
+  const vtext = data.files['spec/vectors.json']
+  if (!m || !isV2(m) || !r || !spec || !vtext) return null
+  const vec = JSON.parse(vtext) as { counts: { states: number }; edges: { step: { action: string } }[]; refusals: { step: { action: string } }[] }
+  const count = (list: { step: { action: string } }[]) => list.filter((e) => e.step.action === action).length
+  const dir = `variants/${id}/`
+  const vf = (file: string, line?: number, label?: string): ToyFile => ({ path: dir + file, line, label: label ?? baseName(file) })
+  const core = m.core[action]
+  const store = m.adapters.stores.find((s) => s.store !== 'memory') ?? m.adapters.stores[0]
+  const transport = m.adapters.transport
+  const specLine = spec.split('\n').findIndex((l) => new RegExp(`^\\s*${action}:`).test(l)) + 1
+  const v = VARIANTS.find((x) => x.id === id)!
+  const fixed = r.verdict.fixed_passed ? 'PASS' : 'FAIL'
+  const verdict =
+    r.verdict.fixture_caught === undefined || r.verdict.fixture_caught === null
+      ? `fixed ${fixed} · no bug planted`
+      : `fixed ${fixed} · bug ${r.verdict.fixture_caught ? 'CAUGHT' : 'MISSED'}`
+  const unit = vf(UNIT_TESTS[id])
+  const cards: ToyCard[] = [
+    {
+      n: 1,
+      title: 'Context',
+      tone: 'ink',
+      rows: [
+        { cap: 'decisions, exclusions', files: [{ path: 'context.md' }] },
+        { cap: 'the example', fact: 'Alice 2, Bob 0, 2 transfers' },
+      ],
+      foot: { text: 'prompt: 1-context.md', file: { path: 'prompts/templates/1-context.md' } },
+    },
+    {
+      n: 2,
+      title: 'Design',
+      tone: 'ink',
+      rows: [
+        { cap: 'what changes, per part', files: [{ path: 'design.md' }] },
+        { cap: 'for people', fact: 'the race, animated' },
+      ],
+      foot: { text: 'prompt: 2-design.md', file: { path: 'prompts/templates/2-design.md' } },
+    },
+    {
+      n: 3,
+      title: 'Contract',
+      tone: 't1',
+      rows: [
+        { cap: 'behavior spec, in TLA+', files: [{ path: 'spec/WireTransferFixed.tla' }] },
+        { cap: 'checked by TLC', fact: `${vec.counts.states} states, no overdraft` },
+        { cap: 'implementation spec', files: [{ path: 'architecture.md' }] },
+      ],
+      foot: { text: 'prompt: 3-contract.md', file: { path: 'prompts/templates/3-contract.md' } },
+    },
+    {
+      n: 4,
+      title: 'Build',
+      tone: 'ink',
+      rows: [
+        { cap: 'core: a function per action', files: [vf(core.file)] },
+        { cap: 'adapters: storage, HTTP', files: [vf(store.file), vf(transport.file)] },
+        { cap: 'where each action lives', files: [vf('mapping.json')] },
+      ],
+      foot: { text: 'prompt: 4-implementation.md', file: { path: 'prompts/templates/4-implementation.md' } },
+    },
+    {
+      n: 5,
+      title: 'Generated checks',
+      tone: 'ink',
+      rows: [
+        { cap: 'unit tests, from vectors.json', files: [unit] },
+        { cap: 'conformance, overlaps, probes', files: [{ path: 'tools/check.py' }] },
+        { cap: 'trace check of each recorded run', files: [{ path: 'spec/AgentTransferTrace.tla' }] },
+      ],
+      foot: { text: 'prompt: 5-checks.md', file: { path: 'prompts/templates/5-checks.md' } },
+    },
+    {
+      n: 6,
+      title: 'Independent review',
+      tone: 'ink',
+      rows: [
+        { cap: 'this build, by another model', files: [{ path: `reviews/${id}.md` }] },
+        { cap: 'the tools; after the refactor', files: [{ path: 'reviews/tools.md' }, { path: 'reviews/core-refactor.md' }] },
+        { cap: 'outcome', fact: 'every review ended converged' },
+      ],
+      foot: { text: 'prompt: 6-review.md', file: { path: 'prompts/templates/6-review.md' } },
+    },
+    {
+      n: 7,
+      title: 'PR and evidence',
+      tone: 'ink',
+      rows: [
+        { cap: 'what check.py recorded', files: [{ path: `evidence/${id}/report.json` }] },
+        { cap: 'the one-line summary', files: [{ path: `evidence/${id}/summary.txt` }] },
+        { cap: 'result', fact: verdict },
+      ],
+      foot: { text: `the ${v.short} build's prompt, as sent`, file: { path: `prompts/as-sent/${id}.md` } },
+    },
+  ]
+  const specEnd = actionRange(spec, action)?.[1] ?? specLine
+  const trace = { specLine, specEnd, core, edges: count(vec.edges), refusals: count(vec.refusals), unit }
+  const files = [
+    ...cards.flatMap((c) => [...c.rows.flatMap((r) => r.files ?? []), ...(c.foot?.file ? [c.foot.file] : [])]),
+    { path: 'spec/WireTransferFixed.tla', line: specLine, end: specEnd },
+    { ...vf(core.file, core.line), block: true },
+    { path: 'spec/vectors.json' },
+    unit,
+  ]
+  return { cards, trace, verdict, files }
 }

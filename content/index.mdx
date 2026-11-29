@@ -1,80 +1,48 @@
 ---
-title: About this guide
-description: AI can write increasingly complex software. Learn to specify what correct means and check designs with TLA+ and model checking, with AI as your partner in writing the specs.
+title: Start here
+description: AI agents write code faster than anyone can review it. Learn to state precisely what a system must do and check the design with TLA+ and model checking, with AI as your partner in writing the spec.
 theme:
   breadcrumb: false
 ---
 
-import { Cards } from 'nextra/components'
+<p className="landing-eyebrow">AI agents write code faster than anyone can review it.</p>
 
-<p className="landing-eyebrow">AI can write increasingly complex software.</p>
-
-# But who decides whether it’s correct?
+# So who decides whether it’s correct?
 
 <div className="landing-lead">
 
-Learn to reason about systems, specify what correct means, and verify software designs with model
-checking, with AI as your partner in writing the specs.
+You do, and not by reading every line. You state precisely what the system must do: its states,
+its steps, and what correct means. Then a model checker tries every behavior of that design before
+an agent writes the code.
 
 </div>
 
 <div className="landing-note">
 
-Humans can no longer keep up with code review the way we used to. Human attention is scarce, so
-it should go to the most critical part of the work: gathering requirements, making tradeoffs, and
-defining the specs. Well-defined tasks can then go to LLM agents with high confidence.
+Code is cheap now, and your attention is not. Spend most of it where only people can: requirements,
+tradeoffs, and getting that spec right, with AI as your partner in writing it. The model checker covers
+the design within a bounded model, and checks generated from the spec give evidence that the agent's code follows it.
+
+[Why precise specs matter →](/why)
 
 </div>
 
 <div className="landing-actions">
-  <span className="landing-cta is-primary">[Start: Why TLA+? →](/why)</span>
-  <span className="landing-cta">[Try the interactive demo](/what)</span>
+  <span className="landing-cta is-primary">[See model checking work →](/what)</span>
+  <span className="landing-cta">[Build with AI agents](/agentic)</span>
 </div>
 
-## About this guide
+This guide teaches you to read a spec, question it, and direct the agent that writes it. It doesn't
+teach typing TLA+: [good tutorials](/next#learn-more) already do. It's free, it runs in your
+browser, and every result is checked against TLC.
 
-Think TLA+ is a free online resource for learning TLA+.
+## Pick a path
 
-## Thinking in TLA+, not writing it
+- **Why specs, why now?** [Why precise specs matter](/why): words are ambiguous, and more code now
+  starts as words.
+- **Learn to read specs, then build with agents:** the [shared counter](/counter/model) and the
+  [wire transfer](/wire-transfer), then [Build with AI agents](/agentic): reproduce the toy example
+  and apply it to your work.
+- **Go deep:** the [deep dives](/advanced): five real designs in rising difficulty, and a puzzle.
 
-This guide's main focus is how to *think* in TLA+, not how to write it. That's on purpose:
-
-1. Very good tutorials on writing TLA+ already exist. [Where to go next](/next#learn-more) lists the
-   ones I found most helpful.
-2. LLMs can write it. For most daily use, being able to read a spec and understand its fine points
-   is enough.
-
-Learning to write TLA+ yourself is still worth it. It gives you a much better feel for the details,
-such as the difference between <span className="nowrap">`fair`</span> and <span className="nowrap">`fair+`</span>, or between <span className="nowrap">`[]<>`</span> and <span className="nowrap">`<>[]`</span>. It's the only way to
-master it, and it's fun.
-
-## What's in it
-
-- **[Why TLA+?](/why)** and **[What is TLA+?](/what)** explain why precise specs matter, what TLA+
-  is, and how it works, in a few pages.
-- **[Example: a shared counter](/counter/model)** takes one tiny concurrent program through the whole
-  loop: model it, write it in PlusCal, define correctness, run the model checker, and fix the design.
-  It shows how TLA+ works, why it's effective, and the basic syntax. For most people, that is
-  enough to start using TLA+ with the help of LLM agents.
-- **[Where to go next](/next)** lists the learning materials I found most helpful.
-- **[Advanced examples](/advanced)** come in two parts. **TLA+ understanding** goes deeper into
-  modeling, with real-world cases: races, retries over a lossy network, stuck state machines,
-  split brain, caches, and cleanup jobs, and ends with a challenge: a logic puzzle about knowledge.
-  **TLA+ practice** shows how to check the code agents write
-  against a spec.
-
-Every example runs in your browser, and every result is checked against TLC, the TLA+ model checker.
-
-## About me
-
-I'm [Heqing Ya](https://www.linkedin.com/in/heqing-ya). I've spent my career building distributed
-systems. Learning to think in TLA+ has helped me a lot: I've used it in production to fix tricky
-correctness issues, and it has saved my hair (though there still isn't much left).
-
-Learning it wasn't a smooth process for me. This is the tutorial I believe would have made it much
-easier, if I'd had it back then. The longer story is in [Acknowledgements](/acknowledgements).
-
-<Cards num={2}>
-  <Cards.Card title="Start: Why TLA+?" href="/why" />
-  <Cards.Card title="Try the interactive demo" href="/what" />
-</Cards>
+By [Heqing Ya](/acknowledgements#about-the-author).

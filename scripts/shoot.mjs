@@ -332,9 +332,9 @@ const shots = [
   },
   {
     name: 'check-unfair',
-    path: '/counter/check',
+    path: '/counter/fairness',
     act: async (p) => {
-      const mc = p.locator('.mc').nth(1)
+      const mc = p.locator('.mc').nth(0)
       await mc.locator('.tla-switch').click()
       await mc.getByRole('button', { name: 'Run TLC' }).click()
       await p.waitForTimeout(3000)
@@ -356,7 +356,7 @@ const shots = [
     },
     clip: '.mc >> nth=0',
   },
-  { name: 'run-tlc', path: '/counter/run-tlc' },
+  { name: 'run-tlc', path: '/run-tlc' },
   { name: 'next', path: '/next' },
 ]
 

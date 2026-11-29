@@ -3,24 +3,24 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { addPreviewHost, markedRange, OPEN_EVENT, openFile, PREVIEW_EVENT, previewFile } from './file-events.ts'
 import {
+  actionRange,
   ANIMATION_PROMPTS,
   CODE_PATHS,
   FINDINGS,
-  findRange,
   fixtureLayer,
   isV2,
-  resolveCode,
   txCalls,
-  type VariantId,
   type Vectors,
   REVIEW_FINDING,
   reviewSection,
   TOOLS_FINDING,
   fromFiles,
   runtimeOf,
-  STOPS,
+  toyModel,
   traceCheck,
+  UNIT_TESTS,
   VARIANTS,
 } from './agentic.ts'
 
@@ -79,19 +79,59 @@ test('both rounds of build prompts are saved', () => {
   }
 })
 
-test('every anchor in the requirement walk finds a short range of lines', () => {
-  for (const s of STOPS) {
-    for (const [pane, a] of Object.entries(s.at)) {
-      const r = findRange(data.files[a.file], a)
-      assert.ok(r, `${s.id}/${pane}: ${a.file} "${a.from}"`)
-      assert.ok(r[1] - r[0] < 25, `${s.id}/${pane}: ${r[1] - r[0] + 1} lines is too many`)
+test('the stage-by-stage diagram links only to files in the folder, at the right lines', () => {
+  const actions = ['Start', 'CheckAndWithdraw', 'Deposit'] as const
+  for (const v of VARIANTS) {
+    let edges = 0
+    let refusals = 0
+    for (const action of actions) {
+      const m = toyModel(data, v.id, action)
+      assert.ok(m, `${v.id}/${action}: a model`)
+      assert.equal(m.cards.length, 7, 'seven stages')
+      assert.deepEqual(
+        m.cards.map((c) => c.n),
+        [1, 2, 3, 4, 5, 6, 7],
+      )
+      for (const f of m.files) {
+        const text = data.files[f.path]
+        assert.ok(text !== undefined, `${v.id}/${action}: ${f.path} is in the folder`)
+        if (f.line) assert.ok(f.line <= text.split('\n').length, `${f.path}:${f.line} is past the end`)
+      }
+      // The traced action: its PlusCal label in the spec, and its core function in mapping.json.
+      const spec = data.files['spec/WireTransferFixed.tla']!.split('\n')
+      assert.match(spec[m.trace.specLine - 1], new RegExp(`^\\s+${action}:`), `${action}: line ${m.trace.specLine}`)
+      const core = data.files[`variants/${v.id}/${m.trace.core.file}`]!.split('\n')
+      assert.ok(core[m.trace.core.line - 1].includes(m.trace.core.function), `${v.id}/${action}: ${m.trace.core.function} at its line`)
+      assert.equal(m.trace.unit.path, `variants/${v.id}/${UNIT_TESTS[v.id]}`)
+      assert.ok(m.trace.edges > 0 && m.trace.refusals > 0, `${action}: steps and refusals`)
+      edges += m.trace.edges
+      refusals += m.trace.refusals
     }
-    for (const [v, ref] of Object.entries(s.code)) {
-      const r = resolveCode(data, v as VariantId, ref)
-      assert.ok(r, `${s.id}/${v}: ${JSON.stringify(ref)}`)
-      assert.ok(r.range[1] - r.range[0] < 30, `${s.id}/${v}: ${r.range[1] - r.range[0] + 1} lines is too many`)
-    }
+    // The three actions are all of the spec's steps and refusals.
+    assert.equal(edges, 96, `${v.id}: edges`)
+    assert.equal(refusals, 284, `${v.id}: refusals`)
   }
+})
+
+test('the stage-by-stage diagram states only what the folder records', () => {
+  const vec = JSON.parse(data.files['spec/vectors.json']!) as { counts: { states: number }; init: { balance: { alice: number; bob: number }; amount: number[] } }
+  for (const v of VARIANTS) {
+    const m = toyModel(data, v.id, 'CheckAndWithdraw')!
+    const facts = m.cards.flatMap((c) => c.rows.flatMap((r) => (r.fact ? [r.fact] : [])))
+    // Context: the example's starting state.
+    assert.ok(facts.includes(`Alice ${vec.init.balance.alice}, Bob ${vec.init.balance.bob}, ${vec.init.amount.length} transfers`))
+    // Contract: the states TLC found, the same number every report recorded.
+    assert.ok(facts.includes(`${vec.counts.states} states, no overdraft`))
+    assert.equal(data.reports[v.id]!.model.distinct, vec.counts.states)
+    // Evidence: the verdict, from report.json.
+    const r = data.reports[v.id]!
+    assert.equal(m.verdict, v.fixture ? 'fixed PASS · bug CAUGHT' : 'fixed PASS · no bug planted')
+    assert.equal(r.verdict.fixed_passed, true)
+  }
+  // Review: every review ended "converged".
+  const reviews = Object.keys(data.files).filter((f) => /^reviews\/(?!README)[^/]+\.md$/.test(f))
+  assert.equal(reviews.length, 5)
+  for (const f of reviews) assert.match(data.files[f]!.trimEnd(), /converged$/, `${f} ends converged`)
 })
 
 test('each mapping.json is version 2, and names a function at the file and line it gives', () => {
@@ -254,4 +294,54 @@ test('every review converged, and G2 is marked resolved in a later round', () =>
     assert.match(data.files[f].trim(), /converged$/, f)
   assert.ok(reviewSection(data.files[REVIEW_FINDING.file], REVIEW_FINDING.marker)!.resolved, 'G2 resolved')
   assert.ok(data.files['prompts/as-sent/python-sqlite-json-fix2.md'], 'the third-round Python prompt')
+})
+
+test('a file preview marks the line, the range, or the function a reference names', () => {
+  const core = data.files['variants/python-sqlite-json/core.py']!
+  const place = data.mappings['python-sqlite-json']!.core.CheckAndWithdraw
+  // A core function: its body, from its definition to its last line, without trailing blanks.
+  const [a, b] = markedRange(core, { line: place.line, block: true })!
+  assert.equal(a, place.line)
+  const lines = core.split('\n')
+  assert.match(lines[a - 1], /^def check_and_withdraw\(/)
+  assert.match(lines[b - 1], /return done\(tx, "CheckAndWithdraw", self\)/)
+  assert.ok(lines[b].trim() === '' && !/^def /.test(lines[b - 1]))
+  // A line, a range, and nonsense.
+  assert.deepEqual(markedRange(core, { line: 3 }), [3, 3])
+  assert.deepEqual(markedRange(core, { line: 3, end: 5 }), [3, 5])
+  assert.equal(markedRange(core, {}), null)
+  assert.equal(markedRange(core, { line: 100000 }), null)
+  // A spec action: the label through its last statement.
+  const spec = data.files['spec/WireTransferFixed.tla']!
+  const steps = { Start: [26, 29], CheckAndWithdraw: [30, 34], Deposit: [35, 38] } as const
+  for (const [action, range] of Object.entries(steps)) {
+    assert.deepEqual(actionRange(spec, action), range, action)
+    assert.match(spec.split('\n')[range[0] - 1], new RegExp(`^\\s+${action}:`))
+  }
+  for (const v of VARIANTS) {
+    const m = toyModel(data, v.id, 'Deposit')!
+    assert.equal(m.trace.specEnd, 38)
+  }
+})
+
+test('a preview falls back to the folder viewer on a page without a dialog', () => {
+  const bus = new EventTarget()
+  const seen: string[] = []
+  for (const type of [OPEN_EVENT, PREVIEW_EVENT]) bus.addEventListener(type, (e) => seen.push(`${type} ${(e as CustomEvent).detail.file}`))
+  const ref = { set: 'agentic-transfer', file: 'context.md' }
+  // No host: the old event, so the folder viewer (or the CDC page's) still opens the file.
+  previewFile(ref, bus)
+  // With a host mounted: the preview event, and only that.
+  const off = addPreviewHost()
+  previewFile(ref, bus)
+  off()
+  previewFile(ref, bus)
+  // A plain open is always an open.
+  openFile({ set: 'cdc', file: 'CdcCache.tla' }, bus)
+  assert.deepEqual(seen, [
+    'spec-files:open context.md',
+    'spec-files:preview context.md',
+    'spec-files:open context.md',
+    'spec-files:open CdcCache.tla',
+  ])
 })

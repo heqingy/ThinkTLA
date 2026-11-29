@@ -80,8 +80,8 @@ def deposit(tx, epoch: int, self: int) -> tuple[dict, dict]:
 def reset(tx) -> dict:
     """The test reset: Init, in a new epoch. Both are read here, inside the step."""
     tx.set_epoch(tx.epoch() + 1)
-    tx.clear()  # amount = [t \\in 1..2 |-> 0], ok = [t \\in 1..2 |-> FALSE], and every pc = "Start"
-    tx.set_balance("alice", 2)  # balance = [a \\in {"alice", "bob"} |-> IF a = "alice" THEN 2 ELSE 0]
+    tx.clear()  # amount = [t \in 1..2 |-> 0], ok = [t \in 1..2 |-> FALSE], and every pc = "Start"
+    tx.set_balance("alice", 2)  # balance = [a \in {"alice", "bob"} |-> IF a = "alice" THEN 2 ELSE 0]
     tx.set_balance("bob", 0)
     return {"state": project(tx), "epoch": tx.epoch()}
 

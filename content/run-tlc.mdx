@@ -1,0 +1,47 @@
+---
+title: Run TLC locally
+description: Set up TLC on your machine and run the counter's specs, then check the results against the browser. Every chapter's downloads run the same way.
+---
+
+import { Code } from '../components/Code.tsx'
+import { AgentTip } from '../components/ChapterIntro.tsx'
+import { SpecFiles } from '../components/SpecFiles.tsx'
+import { RUN_TLC, TLC_OUTPUT } from '../lib/sources.ts'
+
+# Run TLC locally
+
+Every example in this guide runs in your browser. To run one in real TLC, you need Java 11 or newer,
+the TLA+ tools, and the chapter's files. This page does it for the shared counter; every chapter's
+"Run it in real TLC" section works the same way.
+
+<AgentTip />
+
+Read the files here, download one, or download them all as a zip, which also has a README with the
+commands:
+
+<SpecFiles set="counter" />
+
+<Code code={RUN_TLC} />
+
+`pcal.trans` translates the PlusCal algorithm into TLA+ and writes it into the same file.
+`-nocfg` stops it from overwriting the `.cfg` you downloaded. The first TLC run should end like
+this. TLC may order the steps differently from the browser's trace: any order where both threads
+read before either one writes is a valid counterexample.
+
+<Code code={TLC_OUTPUT} />
+
+## What each spec reports
+
+Every spec and configuration in the zip, with what TLC 1.8.0 prints for it:
+
+| Spec | Config | TLC 1.8.0 reports |
+| --- | --- | --- |
+| `Counter.tla` | `Counter.cfg` | temporal property violated, 22 distinct states |
+| `Counter.tla` | `CounterInvariant.cfg` | `TypeOK` holds; `CounterIsNWhenDone` violated, stops at 21 states with 3 on the queue |
+| `Counter.tla` | `CounterLeadsTo.cfg` | no error, 22 distinct states |
+| `CounterFixed.tla` | any of the three | no error, 5 distinct states |
+| `Flags.tla` ([Leads-to and fairness](/counter/fairness)) | `Flags.cfg` | violated: take, give, back to state 2 |
+| `Flags.tla` with `fair+` ([Leads-to and fairness](/counter/fairness)) | `Flags.cfg` | no error, 6 distinct states |
+| `Deadlock.tla` ([deadlock](/counter/check#when-nothing-can-happen-next-deadlock)) | `Deadlock.cfg` | deadlock reached after 3 states |
+
+For an editor, random simulation, proofs, and other tools, see [Tools beyond TLC](/next#tools).

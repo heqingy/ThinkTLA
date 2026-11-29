@@ -63,20 +63,28 @@ doesn't say how. Each of these works, as long as it's used the right way:
   transactions can both read 0 and both write 1. `SELECT … FOR UPDATE`, or an isolation level that
   rejects the second write, stops that. (The single `UPDATE … SET counter = counter + 1` above
   doesn't have this problem, because the database does the read and the write together.) Isolation levels are slippery
-  for exactly the reasons in [Why TLA+?](/why#isolation-level).
+  for exactly the reasons in [Why precise specs matter](/why#isolation-level).
 
 <Code code={CAS_LOOP} />
 
 TLC can't check your Java. What it has done is tell you which guarantee the Java must provide,
 and show that the design is correct when it does. The compare-and-set loop is itself a small
 concurrent algorithm: in PlusCal it's two labels, `read` and `cas`, where `cas` either succeeds or
-jumps back to `read`. That's a good next spec to write and check.
+jumps back to `read`. That's a good next spec to ask your agent for, then read and check.
 
 ## The workflow
 
-That's the whole loop, and it scales to systems much bigger than a counter:
+That's the whole loop, and it scales to systems much bigger than a counter. An agent can do the
+typing. Your part is to read and question each step:
 
-1. Write down the states and the steps.
-2. Write down the properties.
+1. The states and the steps: is anything missing, and is each step as atomic as the code?
+2. The properties: do they say what correct means?
 3. Let the model checker find the interleaving you didn't think of.
 4. Decide what the implementation must do about it.
+
+## Next
+
+[Leads-to and fairness](/counter/fairness) is the last page of the counter: the two ideas a spec
+needs once something must eventually happen. Then the [wire transfer](/wire-transfer) applies the
+loop to a second example. To run the counter's specs in real TLC on your machine, see
+[Run TLC locally](/run-tlc).

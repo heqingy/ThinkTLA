@@ -1,7 +1,7 @@
 # Agentic development with TLA+: a wire transfer, three ways
 
 One checked spec, three agent-written builds, and the tools that check each build against the spec.
-This folder goes with the "Agentic development with TLA+" chapter of Think TLA+.
+This folder goes with the "Build with AI agents" page of Think TLA+.
 
 | Folder or file | What it is |
 | --- | --- |
@@ -12,7 +12,7 @@ This folder goes with the "Agentic development with TLA+" chapter of Think TLA+.
 | `mapping.schema.json` | how a build says where each spec action lives in its code |
 | `variants/` | the builds: `python-sqlite-json`, `go-ledger-json`, `rust-sqlite-protobuf` |
 | `tools/` | `check.py` and its parts |
-| `prompts/` | reusable prompt templates, and the prompts the builds were made with |
+| `prompts/` | reusable prompt templates, numbered by stage, and the prompts the builds were made with |
 | `reviews/` | independent reviews of the builds |
 | `evidence/` | what `check.py` recorded: `evidence/<variant>/report.json` |
 
@@ -40,7 +40,7 @@ file differs.
 
 Each run prints one summary line and writes `evidence/<variant>/report.json`. It exits 0 when the
 fixed build passes every check and the deliberate bug, if the build has one, is caught. `selftest`
-also runs twelve deliberate bugs ("controls") in the fake server, and each must be caught by the
+also runs 18 deliberate bugs ("controls") in the fake server, and each must be caught by the
 check written for it: proof that the checks can fail.
 
 The v1.8.0 download is a rolling build. If yours differs from the one these results were recorded

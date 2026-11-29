@@ -97,9 +97,9 @@ same machine, seen through one handler per work item.
 
 ## Specify the controller
 
-Diagrams can't tell you whether the fix works. For that, write the controller as a small spec.
-Two details decide whether the pool gets stuck: where the status and the work item are written, and
-what survives a crash.
+Diagrams can't tell you whether the fix works. For that, ask your agent to draft the controller as
+a small spec, then review the draft. Two details decide whether the pool gets stuck, so check them
+first: where the status and the work item are written, and what survives a crash.
 
 In the first version, the controller records the status and the work item in two separate steps:
 
@@ -132,33 +132,6 @@ The spec models these things:
   Stopping, Resizing and Restarting would follow the same pattern with other work items.
 </Formula>
 </div>
-
-<Callout type="info">
-  **Run it in real TLC.** You need Java 11 or newer, and these files in one directory together with
-  `tla2tools.jar`. Read them here, or download them all as a zip, with a README that has the
-  commands:
-
-  <SpecFiles set="stuck-transition" />
-
-  <AgentTip />
-
-  The downloaded `.tla` files already contain the translated PlusCal. Run `pcal.trans` again only after you
-  edit the algorithm. `-nocfg` keeps it from overwriting the `.cfg` file.
-
-  <Code code={TLC_COMMANDS} />
-
-  For the two-writes spec, the property fails. TLC 1.8.0 prints this (values abridged):
-
-  <Code code={TLC_SPLIT_OUTPUT} />
-
-  The invariant run prints:
-
-  <Code code={TLC_INVARIANT_OUTPUT} />
-
-  The fixed spec, with both checks:
-
-  <Code code={TLC_FIXED_OUTPUT} />
-</Callout>
 
 ## What TLC finds
 
@@ -199,10 +172,9 @@ stops at the first violation, so the invariant gets its own config file:
 
 <Code code={RUN_INVARIANT} />
 
-<Code code={TLC_INVARIANT_OUTPUT} />
-
-The invariant breaks in the state just after the crash, before the controller has done anything with
-it. That state is the one the stuck behavior starts from.
+TLC stops at step 4 of the trace above: the invariant breaks in the state just after the crash,
+before the controller has done anything with it. That state is the one the stuck behavior starts
+from.
 
 ## The fix: write the status and the work item together
 
@@ -221,8 +193,6 @@ invariant holds:
 
 <Code code={RUN_FIXED} />
 
-<Code code={TLC_FIXED_OUTPUT} />
-
 The table gives the TLC 1.8.0 numbers for both versions, for each crash limit:
 
 | Crashes allowed | Two writes: distinct, generated, Settles | One write: distinct, generated, Settles |
@@ -231,6 +201,39 @@ The table gives the TLC 1.8.0 numbers for both versions, for each crash limit:
 | 1 | 13, 17, violated | 9, 12, holds |
 | 2 | 21, 28, violated | 14, 19, holds |
 | 3 | 29, 39, violated | 19, 26, holds |
+
+<Callout type="info">
+  **Run it in real TLC.** You need Java 11 or newer (setup: [Run TLC locally](/run-tlc)), and these
+  files in one directory together with `tla2tools.jar`. Read them here, or download them all as a
+  zip, with a README that has the commands:
+
+  <SpecFiles set="stuck-transition" />
+
+  <AgentTip />
+
+  The downloaded `.tla` files already contain the translated PlusCal. Run `pcal.trans` again only after you
+  edit the algorithm. `-nocfg` keeps it from overwriting the `.cfg` file.
+
+  <Code code={TLC_COMMANDS} />
+
+  The two-writes spec violates `Settles` and `CrashSafe`. The fixed spec passes both.
+
+  <details>
+  <summary>TLC 1.8.0's output for each run</summary>
+
+  The property on the two-writes spec (values abridged):
+
+  <Code code={TLC_SPLIT_OUTPUT} />
+
+  The invariant on the two-writes spec:
+
+  <Code code={TLC_INVARIANT_OUTPUT} />
+
+  The fixed spec, with both checks:
+
+  <Code code={TLC_FIXED_OUTPUT} />
+  </details>
+</Callout>
 
 ## What this means for the implementation
 
@@ -273,7 +276,7 @@ How you get it depends on the system:
 
 </details>
 
-## Next
+## Takeaway
 
 The same two-write window shows up wherever a state change touches two places: a status column and a
 queue row, a record and a cache entry. The check is the same. Ask what the controller can see after a

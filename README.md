@@ -31,8 +31,17 @@ One-time setup: in the repository's Settings → Pages, set **Source** to **GitH
 
 A project site lives under `/<repo>/`, so the workflow passes that prefix to the build as
 `PAGES_BASE_PATH` (from `actions/configure-pages`). With a custom domain the prefix is empty. To
-check a subpath build locally: `PAGES_BASE_PATH=/ThinkTLA npm run build`, then serve `out/` under
-`/ThinkTLA/`. Plain `npm run build` stays at the root.
+check a subpath build locally:
+
+```sh
+PAGES_BASE_PATH=/ThinkTLA npm run build
+node scripts/serve.mjs 3125 --base /ThinkTLA                 # out/ only under /ThinkTLA/
+node scripts/check-links.mjs http://localhost:3125/ThinkTLA      # every internal link and #fragment
+node scripts/check-redirects.mjs http://localhost:3125/ThinkTLA  # no failed requests, old URLs, search
+```
+
+Plain `npm run build` stays at the root, and the same two checks run against
+`http://localhost:3124`.
 
 ## Layout
 
@@ -50,9 +59,9 @@ check a subpath build locally: `PAGES_BASE_PATH=/ThinkTLA npm run build`, then s
 
 ## TODO: coming chapters
 
-Listed on the "Where to go next" page and the advanced overview, not written yet:
+Listed under "Coming chapters" in Further reading (`/next#coming-chapters`), not written yet:
 
-1. **Writing TLA+ directly:** the counter with hand-written `Init`/`Next`, `\A`/`\E`,
+1. **Reading plain TLA+:** the counter as plain TLA+ (no PlusCal): `Init`/`Next`, `\A`/`\E`,
    `UNCHANGED`, `EXCEPT`, records, sequences, and an operator cheat sheet.
 2. **Refinement:** TLC checks that the fixed counter implements a one-step atomic-increment spec
    (`INSTANCE` plus a refinement mapping, checked as a `PROPERTY`).
@@ -84,43 +93,85 @@ Text that only the widgets render, such as their captions, isn't indexed.
 `scripts/check-single.mjs` opens the file from disk with all network access blocked and checks
 every page, search, a model-checker run, the downloads, and dark mode.
 
+File links (`SpecLink`) open the page's folder viewer (`spec-files:open`). In the agentic chapter
+they open a preview dialog instead (`spec-files:preview`, `components/FilePreview.tsx`, mounted
+once in the chapter): the file with its line or range marked, where the reader is, with the
+folder viewer one button away. `node scripts/check-preview.mjs [http://localhost:3124 | single]`
+checks it in a browser, and that other pages' links still open their viewer.
+
 ## Pages
 
-- `/`: **About this guide.** What's in the guide, and about the author.
-- `/why`: **Why TLA+?** Natural language is ambiguous (the watermelon joke), code isn't (C++ aside),
-  and more code now starts as words. Covers "consistent" and "isolation level", then spec-driven
-  development.
-- `/what`: **What is TLA+?** The lost update, test vs. check, the four steps, and what TLA+ can and
-  can't do.
-- `/counter/*`: the shared counter, chapter by chapter. `/counter/run-tlc` runs it in real TLC (the
-  spec-file viewer, commands, results) and lists the tools beyond TLC. The addendum is last.
-- `/next`: where to go next: the advanced examples, coming chapters, reading list. It comes
-  before the advanced examples in the menu.
-- `/advanced/*`: seven advanced examples. Each chapter has its own spec in `public/specs/`, a browser model in `lib/<slug>.ts`
-  whose counts are pinned to TLC in `lib/<slug>.test.ts`, widgets in `components/`, and styles in
-  `styles/advanced/<slug>.css`:
-  - `wire-transfer`: sets, `with` nondeterminism, a check-then-act overdraft, and an invariant vs.
-    an eventually-property for money in flight
-  - `lossy-network`: the counter as a service over a network that loses messages; a retry counted
-    twice, an idempotency key, an unsafe and a safe key expiry, and fair loss as `fair+`
-  - `stuck-transition`: the hidden work-item state; a crash between two writes leaves a resource
-    stuck; fixed by writing both atomically
-  - `split-brain-restart`: two controllers run one restart; two fixes (task-carried IDs,
-    generation numbers) as spec diffs
-  - `cdc-cache`: a binlog-first two-phase commit lets the cache get ahead of the table; five
-    rule sets compared
-  - `orphan-cleanup`: a sharded control plane's orphan collector kills a healthy machine after an
-    ownership move; fencing-token fix; a grace period that only works if staleness is bounded
-  - `blue-eyed-islanders`: a challenge. The puzzle in plain TLA+ (`BlueEyes.tla`): knowledge as
-    possible worlds, the announcement and each night as public updates. TLC checks every eye
-    coloring of 3 islanders (4 and 5 by editing the config); a worlds explorer in
-    `lib/islanders.ts`, pinned to TLC in `lib/islanders.test.ts`
-  - `agentic-development`: `WireTransferFixed.tla` as a contract for three agent-written builds
-    (Python/SQLite/JSON, Go/text ledger/JSON, Rust/SQLite/protobuf) in `examples/agentic-transfer/`.
+The sidebar (`content/_meta.ts`) has four groups, labeled by separators; a separator without a
+title is a divider. Groups are labels, not pages. URLs are stable: only three pages moved, and
+their old URLs redirect (see below).
+
+- `/`: **Start here.** The statement (agents write code fast; you define correct by specifying it),
+  what the guide teaches, and three reading paths.
+- **Foundations**
+  - `/what`: **See model checking work.** The lost update, test vs. check, the four steps, what
+    TLA+ can and can't do, and one next step: the counter.
+  - `/counter/*`: **Shared counter.** Model the system, Read the PlusCal spec, Define correctness,
+    Run the model checker, Fix the design, Leads-to and fairness.
+  - `/wire-transfer`: sets, `with` nondeterminism, a check-then-act overdraft, and an invariant vs.
+    an eventually-property for money in flight. Its fixed spec is the contract in `/agentic`.
+- **Use specs with AI agents**
+  - `/why`: **Why precise specs matter.** Natural language is ambiguous (the watermelon joke), code
+    isn't (C++ aside, collapsed), and more code now starts as words. Covers "consistent" and
+    "isolation level", then spec-driven development.
+  - `/agentic`: **Build with AI agents.** A workflow of seven stages, each with a gate, run on
+    `WireTransferFixed.tla` as a contract for three agent-written builds
+    (Python/SQLite/JSON, Go/text ledger/JSON, Rust/SQLite/protobuf) in `examples/agentic-transfer/`,
+    and how to reproduce it and apply it to your project.
     `tools/check.py` runs a test per edge of TLC's graph, forced overlaps, TLC trace checks of
     recorded runs, and runtime checks. The page reads the folder through a manifest that
     `scripts/gen-example-manifest.mjs` writes before each build (honoring `.shipignore`); its
-    widgets are `components/Agentic*.tsx` and `RaceAnimation.tsx`, its data `lib/agentic.ts`
+    widgets are `components/Agentic*.tsx` (`AgenticWorkflow` at a glance, `AgenticToyFlow` for the
+    example's files at each stage) and `RaceAnimation.tsx`, its data `lib/agentic.ts`
+- **Deep dives**
+  - `/advanced/*`: **Case studies**, in rising difficulty. `/advanced` is **Choose an example**: each
+    chapter's problem, prerequisite and new idea, and reading paths. Each chapter has its own spec in
+    `public/specs/`, a browser model in `lib/<slug>.ts` whose counts are pinned to TLC in
+    `lib/<slug>.test.ts`, widgets in `components/`, and styles in `styles/advanced/<slug>.css`:
+    - `stuck-transition`: the hidden work-item state; a crash between two writes leaves a resource
+      stuck; fixed by writing both atomically
+    - `split-brain-restart`: two controllers run one restart; two fixes (task-carried IDs,
+      generation numbers) as spec diffs
+    - `cdc-cache`: a binlog-first two-phase commit lets the cache get ahead of the table; five
+      rule sets compared
+    - `lossy-network`: the counter as a service over a network that loses messages; a retry counted
+      twice, an idempotency key, an unsafe and a safe key expiry, and fair loss as `fair+`
+    - `orphan-cleanup` (the capstone): a sharded control plane's orphan collector kills a healthy
+      machine after an ownership move; fencing-token fix; a grace period that only works if
+      staleness is bounded
+    - `blue-eyed-islanders` (optional): a challenge. The puzzle in plain TLA+ (`BlueEyes.tla`):
+      knowledge as possible worlds, the announcement and each night as public updates. TLC checks
+      every eye coloring of 3 islanders (4 and 5 by editing the config); a worlds explorer in
+      `lib/islanders.ts`, pinned to TLC in `lib/islanders.test.ts`
+- **Resources**
+  - `/run-tlc`: **Run TLC locally.** The counter in real TLC: the spec-file viewer, the commands,
+    the results. Fix the design and every chapter's "Run it in real TLC" section link here.
+  - `/next`: **Further reading.** The reading list (`#learn-more`), tools beyond TLC (`#tools`), and
+    the coming chapters (`#coming-chapters`).
+- `/acknowledgements`: **About and acknowledgements.** About the author (`#about-the-author`), how
+  I learned TLA+, and how this tutorial was made.
+
+### Moved pages and sections
+
+`lib/moved.ts` lists them. `npm run build` writes a static redirect page at each retired URL
+(`scripts/redirect-stubs.mjs`: a script for the fragment, a meta refresh, `rel=canonical`, the
+`PAGES_BASE_PATH` prefix); moved sections of live pages redirect in the browser
+(`components/MovedRedirect.tsx`); the single file's hash router resolves the same aliases.
+
+| Old | New |
+| --- | --- |
+| `/advanced/wire-transfer` | `/wire-transfer` |
+| `/advanced/agentic-development` | `/agentic` |
+| `/counter/run-tlc` | `/run-tlc` |
+| `/counter/run-tlc#beyond-tlc` | `/next#tools` |
+| `/next#advanced-examples` | `/advanced` |
+| `/advanced#tla-practice` | `/agentic` |
+| `/advanced#coming-chapters` | `/next#coming-chapters` |
+| `/#about-me` | `/acknowledgements#about-the-author` |
 
 ## Widgets
 
@@ -195,7 +246,7 @@ That release is a rolling pre-release. The copy everything here was verified wit
 
 `public/specs/` holds downloadable `Counter.tla`, `CounterFixed.tla`, and `Flags.tla`, with their
 `.cfg` files. Each has been verified with `pcal.trans -nocfg` and TLC 1.8.0. The commands and the
-expected output are on the "Run it in real TLC" page (`/counter/run-tlc`).
+expected output are on the "Run TLC locally" page (`/run-tlc`).
 
 ## Review
 

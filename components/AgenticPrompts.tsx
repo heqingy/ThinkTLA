@@ -6,11 +6,11 @@ import { FileLink, Loading, useAgentic } from './agentic-ui.tsx'
 import { Code } from './Code.tsx'
 import { Button, Lab, Segmented } from './ui.tsx'
 
-// The prompts: a reusable template for each pass, and where one exists, the
+// The prompts: the reusable templates, and where one exists, the
 // prompt exactly as it was sent. Also the review findings, each with the
 // action, the code location, the reproducer, and the decision.
 
-type Stage = 'context' | 'design' | 'animation' | 'implementation' | 'review'
+type Stage = 'context' | 'design' | 'animation' | 'contract' | 'implementation' | 'checks' | 'review'
 type Round = 'first' | 'fix' | 'fix2' | 'core' | 'corefix' | 'corefix2'
 
 const ROUNDS: { value: Round; label: string; suffix: string }[] = [
@@ -25,9 +25,11 @@ const ROUNDS: { value: Round; label: string; suffix: string }[] = [
 const STAGES: { value: Stage; label: string; template: string }[] = [
   { value: 'context', label: 'Context', template: 'prompts/templates/1-context.md' },
   { value: 'design', label: 'Design', template: 'prompts/templates/2-design.md' },
-  { value: 'animation', label: 'Animation', template: 'prompts/templates/3-animation.md' },
+  { value: 'animation', label: 'Animation', template: 'prompts/templates/2-animation.md' },
+  { value: 'contract', label: 'Contract', template: 'prompts/templates/3-contract.md' },
   { value: 'implementation', label: 'Build', template: 'prompts/templates/4-implementation.md' },
-  { value: 'review', label: 'Review', template: 'prompts/templates/5-review.md' },
+  { value: 'checks', label: 'Checks', template: 'prompts/templates/5-checks.md' },
+  { value: 'review', label: 'Review', template: 'prompts/templates/6-review.md' },
 ]
 
 export function AgenticPrompts() {
@@ -38,7 +40,7 @@ export function AgenticPrompts() {
   const [round, setRound] = useState<Round>('first')
   const [copied, setCopied] = useState(false)
   const st = STAGES.find((s) => s.value === stage)!
-  // The rounds this build has a prompt for: every build has two; Python has a third.
+  // The rounds this build has a prompt for.
   const rounds = ROUNDS.filter((r) => !data || data.files[`prompts/as-sent/${build}${r.suffix}.md`])
   const shownRound = rounds.some((r) => r.value === round) ? round : 'first'
   const sentFile =
@@ -63,9 +65,9 @@ export function AgenticPrompts() {
   }
 
   return (
-    <Lab className="ag-prompts" title="The prompts: a template for each pass, and the ones actually sent">
+    <Lab className="ag-prompts" title="The prompts: the templates, and the ones actually sent">
       <div className="ag-row">
-        <Segmented label="Pass" value={stage} onChange={setStage} options={STAGES.map((s) => ({ value: s.value, label: s.label }))} />
+        <Segmented label="Prompt for" value={stage} onChange={setStage} options={STAGES.map((s) => ({ value: s.value, label: s.label }))} />
         <Segmented
           label="Version"
           value={view}
@@ -96,8 +98,14 @@ export function AgenticPrompts() {
         </>
       ) : (
         <p className="ag-none">
-          No as-sent prompt for this pass. The {stage} {stage === 'review' ? 'is in progress' : 'was written as part of the example’s foundation'}, not
-          from one prompt. Use the template.
+          {stage === 'review' ? (
+            <>
+              No as-sent prompt is saved for the review. It ran in rounds, and each round’s findings are in{' '}
+              <FileLink file="reviews/tools.md" folder>reviews/</FileLink>.
+            </>
+          ) : (
+            <>No as-sent prompt for the {stage}. It was written as part of the example’s foundation, not from one prompt. Use the template.</>
+          )}
         </p>
       )}
     </Lab>
@@ -164,7 +172,7 @@ export function AgenticFindings() {
         <article className="ag-finding is-slot">
           <h4>The independent review</h4>
           <p>
-            Its findings land in <FileLink file="reviews/README.md">reviews/</FileLink>.
+            Its findings land in <FileLink file="reviews/README.md" folder>reviews/</FileLink>.
           </p>
         </article>
       )}

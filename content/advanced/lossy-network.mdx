@@ -231,8 +231,8 @@ The last property is liveness:
 
 A network that may lose every message forever can stop this, whatever the clients do. So the spec
 needs an assumption about the network: a message that is sent again and again eventually gets through.
-That's called *fair loss*, and here it's written with strong fairness, the `fair+` from the
-[addendum on fairness](/counter/fairness).
+That's called *fair loss*, and here it's written with strong fairness, the `fair+` from
+[Leads-to and fairness](/counter/fairness).
 
 Plain `fair` isn't enough. It only forces a step that stays possible. The network keeps making the
 server's step impossible: the timer resends the request, and the network loses it before the server
@@ -303,7 +303,7 @@ for a while.
 
 ## Run it in real TLC
 
-You need Java 11 or newer. There are four specs, one per design, and four configs: one per invariant,
+You need Java 11 or newer (setup: [Run TLC locally](/run-tlc)). There are four specs, one per design, and four configs: one per invariant,
 one for the liveness property, and the bounded exploration. Read them here, or download them all as a zip with a README that
 has the commands:
 
@@ -352,5 +352,6 @@ for each fairness variant, and TLC's raw output for every run it offers.
 - "The reply eventually arrives" needs an assumption about the network: fair loss. Here it's `fair+` on
   the steps that receive messages, which is enough for two clients that each send one request.
 
-Next, [Stuck in a transition](/advanced/stuck-transition) looks at what a crash between two writes
-leaves behind. Or go back to the [advanced overview](/advanced).
+Next, the capstone: [Cleaning up orphaned machines](/advanced/orphan-cleanup), with several services,
+two views of every resource, and a cleanup job that kills healthy machines after ownership moves. Or
+go back to [Choose an example](/advanced).

@@ -16,6 +16,7 @@ import remarkParse from 'remark-parse'
 import remarkSmartypants from 'remark-smartypants'
 import { unified } from 'unified'
 import { pageList } from './routes.ts'
+import { customHeadingId } from './remark-heading-id.ts'
 
 export type Section = {
   /** Unique: `${page}:${id}`. */
@@ -103,8 +104,10 @@ export function buildSearchIndex(contentDir: string) {
         case 'html':
           return
         case 'heading': {
-          const text = inline(node)
-          const id = slugger.slug(text)
+          // A custom id ([#id] at the end) wins, and doesn't take a slug, as with rehype-slug.
+          const custom = customHeadingId(inline(node))
+          const text = custom ? custom.text : inline(node)
+          const id = custom ? custom.id : slugger.slug(text)
           if (node.depth === 2 || node.depth === 3) {
             flush()
             cur = { key: `${route}:${id}`, page: route, pageTitle: label, heading: text, id, depth: node.depth, text: '' }

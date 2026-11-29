@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core'
 
 const base = process.argv.find((a) => a.startsWith('http')) ?? 'http://localhost:3123'
 const H = Number(process.argv.find((a) => /^\d+$/.test(a)) ?? 900)
-const pages = ['/', '/why', '/what', '/counter/model', '/counter/pluscal', '/counter/property', '/counter/check', '/counter/fix', '/counter/run-tlc', '/counter/fairness', '/next', '/advanced', '/advanced/wire-transfer', '/advanced/lossy-network', '/advanced/stuck-transition', '/advanced/split-brain-restart', '/advanced/cdc-cache', '/advanced/orphan-cleanup', '/advanced/blue-eyed-islanders', '/advanced/agentic-development', '/acknowledgements']
+const pages = ['/', '/what', '/counter/model', '/counter/pluscal', '/counter/property', '/counter/check', '/counter/fix', '/counter/fairness', '/wire-transfer', '/why', '/agentic', '/advanced', '/advanced/stuck-transition', '/advanced/split-brain-restart', '/advanced/cdc-cache', '/advanced/lossy-network', '/advanced/orphan-cleanup', '/advanced/blue-eyed-islanders', '/run-tlc', '/next', '/acknowledgements']
 const budget = H - 64
 
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] })
@@ -13,6 +13,13 @@ let over = 0
 for (const path of pages) {
   await page.goto(base + path, { waitUntil: 'networkidle' })
   await page.waitForTimeout(600)
+  // A widget inside a collapsed <details> on the page counts too: open those (not the ones inside widgets).
+  await page.evaluate(() =>
+    document.querySelectorAll('details').forEach((d) => {
+      if (!d.closest('.fit-frame') && d.querySelector('.fit-frame')) d.open = true
+    }),
+  )
+  await page.waitForTimeout(200)
   const frames = page.locator('.fit-frame')
   const n = await frames.count()
   for (let i = 0; i < n; i++) {

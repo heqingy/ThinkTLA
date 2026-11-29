@@ -32,7 +32,7 @@ const translate = (tla: string) => `java -cp tla2tools.jar pcal.trans -nocfg ${t
 
 export const SPEC_SETS = {
   counter: {
-    title: 'Example: a shared counter',
+    title: 'Shared counter',
     zip: 'Counter',
     files: [
       { name: 'Counter.tla', note: 'the spec with the lost update', group: 'The counter' },
@@ -252,7 +252,7 @@ export type ExampleSet = {
 
 export const EXAMPLE_SETS = {
   'agentic-transfer': {
-    title: 'Agentic development with TLA+',
+    title: 'Build with AI agents',
     zip: 'agentic-transfer',
     load: () => import('./examples/agentic-transfer.gen.ts').then((m) => m.MANIFEST),
     first: 'README.md',

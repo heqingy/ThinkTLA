@@ -1,6 +1,6 @@
 ---
-title: What is TLA+?
-description: A hands-on introduction to TLA+, built around a three-line concurrent program that loses updates.
+title: See model checking work
+description: A three-line concurrent program loses updates. Tests rarely catch it; a model checker finds it every time. What TLA+ is, and what you'll learn to do with it.
 ---
 
 import { Cards, Steps } from 'nextra/components'
@@ -59,17 +59,13 @@ in which every step could happen, not just the order that happened on your lapto
 called TLC, the TLA+ model checker, explores all of those behaviors. If any of them breaks a
 property you care about, TLC shows you the exact sequence of steps that gets there.
 
-TLA+ stands for the Temporal Logic of Actions. It was created by Leslie Lamport, who is also behind
-the Paxos consensus algorithm, Lamport timestamps, and LaTeX. He received the 2013 Turing Award for
-his work on distributed and concurrent systems. Teams at AWS have used TLA+ on S3, DynamoDB, and
-EBS, where it [found subtle design bugs that testing had missed](https://martinklepsch.org/images/formal-methods-amazon.pdf).
+Leslie Lamport created TLA+ (the Temporal Logic of Actions), and teams at AWS have used it on S3,
+DynamoDB, and EBS, where it [found subtle design bugs that testing had missed](https://martinklepsch.org/images/formal-methods-amazon.pdf).
 
 ## Why bother
 
-A correct system is one whose behavior matches its specification. That's it.
-
-That doesn't mean it never fails. A correct system can have outages, page oncall, restart, fail
-over, and degrade. What matters is that it does what the design said it would do.
+A correct system is one whose behavior matches its specification. It can still fail over, page
+oncall, and degrade. What matters is that it does what the design said it would.
 
 Unexpected behavior has three sources:
 
@@ -77,16 +73,8 @@ Unexpected behavior has three sources:
 2. The design missed a critical piece.
 3. The implementation doesn't match the design.
 
-Tests, code review, and type checkers mostly catch the third kind. TLA+ goes after the first two.
-It makes you write down what the design is supposed to do, precisely enough that a computer can
-check whether it does.
-
-A precise spec helps with the third kind too. With frontier language models, an agent can review an
-implementation against the spec and flag places where the code seems to do something the spec
-doesn't allow. That is much easier than reviewing against a design written in prose, because the
-spec says exactly what each step may do. The review still has to map code operations to spec
-actions, including which operations are atomic, and it is still fallible code review, not a proof
-that the code matches the spec.
+Tests, code review, and type checkers mostly catch the third kind. TLA+ goes after the first two:
+the design is written down precisely enough that a computer can check it.
 
 > A code bug is when the code doesn't match our design. […] But what about design flaws? When it
 > comes to bugs in our designs, we're just taught to "think about it really hard."
@@ -95,18 +83,19 @@ that the code matches the spec.
 
 ## How it works
 
-Using TLA+ comes down to four steps.
+Using TLA+ comes down to four steps. An agent can do the typing in the first two. Your part is to
+read what it wrote, question it, and decide what correct means. That's what this guide teaches.
 
 <Steps>
 
 ### Specify the system
 
-Write down the state and the steps that change it. This tutorial uses **PlusCal**, a friendlier,
+The state and the steps that change it. This guide uses **PlusCal**, a friendlier,
 pseudocode-like syntax that compiles to TLA+.
 
 ### Define correctness
 
-Write the properties every behavior must satisfy.
+The properties every behavior must satisfy.
 
 ### Run the TLC model checker
 
@@ -142,18 +131,15 @@ Two practical notes. The learning curve is real, but at Amazon, engineers from e
 principal got useful results within two to three weeks. And state spaces grow fast, so the skill
 is choosing a model that is small but still interesting.
 
-## This tutorial
+## Next: the shared counter
 
-We'll take the counter from the top of this page through all four steps. Everything runs in your
+The shared counter takes the program at the top of this page through all four steps, in your
 browser. The widgets use a small model checker that does the same breadth-first search as TLC, on
 the same spec, and finds the same number of states.
 
-<Cards num={2}>
-  <Cards.Card title="1. Model the system" href="/counter/model" />
-  <Cards.Card title="2. Write it in PlusCal" href="/counter/pluscal" />
-  <Cards.Card title="3. Define correctness" href="/counter/property" />
-  <Cards.Card title="4. Run the model checker" href="/counter/check" />
-  <Cards.Card title="5. Fix the design" href="/counter/fix" />
-  <Cards.Card title="6. Run it in real TLC" href="/counter/run-tlc" />
-  <Cards.Card title="Addendum: leads-to and fairness" href="/counter/fairness" />
+<Cards num={1}>
+  <Cards.Card title="Shared counter: Model the system" href="/counter/model" />
 </Cards>
+
+Here for the agents? After the counter and the [wire transfer](/wire-transfer),
+[Build with AI agents](/agentic) puts a checked spec between your agent and the code.

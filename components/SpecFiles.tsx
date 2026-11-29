@@ -17,6 +17,7 @@ import {
   type SpecSetName,
 } from '../lib/spec-files.ts'
 import { EMBEDDED_SPECS } from '../lib/specs-embedded.ts'
+import { OPEN_EVENT, openFile, previewFile } from '../lib/file-events.ts'
 import { zip } from '../lib/zip.ts'
 
 // A chapter's spec files, viewable in the page: a file list, the selected file
@@ -35,7 +36,8 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 
 const pending = new Map<string, Promise<string>>()
 
-function load(name: string): Promise<string> {
+/** A chapter's spec file: embedded in the single file, fetched from /specs/ on the site. */
+export function loadSpec(name: string): Promise<string> {
   const embedded = EMBEDDED_SPECS?.[name]
   if (embedded !== undefined) return Promise.resolve(embedded)
   let p = pending.get(name)
@@ -50,7 +52,7 @@ function load(name: string): Promise<string> {
   return p
 }
 
-function save(data: BlobPart, type: string, name: string) {
+export function save(data: BlobPart, type: string, name: string) {
   const url = URL.createObjectURL(new Blob([data], { type }))
   const a = document.createElement('a')
   a.href = url
@@ -67,15 +69,19 @@ function inline(text: string): ReactNode {
 }
 
 // Each file highlights by its extension: .tla as TLA+, .cfg with TLC's keywords, .go, .py, and so on.
-function FileView({ name, text, mark }: { name: string; text: string; mark?: number }) {
+/** A file with line numbers, highlighted by its language; `mark` is a line or a [first, last] range. */
+export function FileView({ name, text, mark }: { name: string; text: string; mark?: number | [number, number] | null }) {
   const lines = text.replace(/\n$/, '').split('\n')
   const toks = useMemo(() => highlightLines(lines, langOf(name)), [text, name])
+  const [m0, m1] = mark == null ? [0, -1] : typeof mark === 'number' ? [mark, mark] : mark
+  const cls = (n: number) =>
+    n < m0 || n > m1 ? 'tla-line' : `tla-line is-mark${n === m0 ? ' is-mark-first' : ''}${n === m1 ? ' is-mark-last' : ''}`
   return (
     <figure className="tla-code spf-figure">
       <pre>
         <code>
           {lines.map((line, i) => (
-            <span key={i} className={mark === i + 1 ? 'tla-line is-mark' : 'tla-line'} data-line={i + 1}>
+            <span key={i} className={cls(i + 1)} data-line={i + 1}>
               <span className="tla-gutter" aria-hidden data-pagefind-ignore>
                 <span className="tla-ln">{i + 1}</span>
               </span>
@@ -95,25 +101,36 @@ function FileView({ name, text, mark }: { name: string; text: string; mark?: num
   )
 }
 
-const OPEN = 'spec-files:open'
+const OPEN = OPEN_EVENT
 
 /**
  * A link in the prose to one spec file. It opens that file in the page's
  * viewer instead of downloading it:
  *
  *   The spec is in <SpecLink set="cdc" file="CdcCache.tla" />.
+ *
+ * With `preview`, it shows the file in the page's FilePreviewHost dialog instead, where the reader
+ * is; the folder viewer stays one click away from there.
  */
 export function SpecLink({
   set,
   file,
   line,
+  end,
+  block,
+  preview,
   children,
   className,
 }: {
   set: SpecSetName | ExampleSetName
   file: string
-  /** In a folder set: scroll to this line and mark it. */
+  /** In a folder set or a preview: scroll to this line and mark it. */
   line?: number
+  /** In a preview: mark through this line. */
+  end?: number
+  /** In a preview: `line` starts a function; mark its body. */
+  block?: boolean
+  preview?: boolean
   children?: ReactNode
   className?: string
 }) {
@@ -123,7 +140,9 @@ export function SpecLink({
       className={`spf-link ${className ?? ''}`}
       onClick={(e) => {
         e.preventDefault()
-        window.dispatchEvent(new CustomEvent(OPEN, { detail: { set, file, line } }))
+        const ref = { set, file, line, end, block }
+        if (preview) previewFile(ref)
+        else openFile(ref)
       }}
     >
       {children ?? file}
@@ -171,7 +190,7 @@ function FlatFiles({ setName }: { setName: SpecSetName }) {
   useEffect(() => {
     if (texts[file.name] !== undefined) return
     let live = true
-    load(file.name)
+    loadSpec(file.name)
       .then((t) => live && setTexts((m) => ({ ...m, [file.name]: t })))
       .catch(() => live && setFailed((m) => ({ ...m, [file.name]: true })))
     return () => {
@@ -186,7 +205,7 @@ function FlatFiles({ setName }: { setName: SpecSetName }) {
     setBusy(true)
     setStatus('')
     try {
-      const all = await Promise.all(files.map((f) => load(f.name)))
+      const all = await Promise.all(files.map((f) => loadSpec(f.name)))
       const entries = [
         { name: `${set.zip}/README.txt`, data: readme(set) },
         ...files.map((f, i) => ({ name: `${set.zip}/${f.name}`, data: all[i] })),
@@ -542,7 +561,7 @@ function FolderFiles({ name, first }: { name: ExampleSetName; first?: string }) 
   )
 }
 
-function DownloadIcon() {
+export function DownloadIcon() {
   return (
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden className="spf-icon">
       <path d="M8 2v8M4.5 6.8 8 10.3l3.5-3.5M3 13h10" />

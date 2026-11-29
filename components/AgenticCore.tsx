@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import {
   CONTRACT_CALLS,
-  findRange,
+  actionRange,
   fixtureLayer,
   isV2,
   txCallsDetail,
@@ -81,7 +81,7 @@ export function AgenticCore() {
               <span role="columnheader">Adapters</span>
             </div>
             {ACTIONS.map((a, i) => {
-              const at = findRange(spec, { file: 'spec/WireTransferFixed.tla', from: `  ${a}:` })
+              const at = spec ? actionRange(spec, a) : null
               const place = m?.core[a]
               const text = place ? data.files[dir + place.file] : undefined
               const detail = place && text ? txCallsDetail(text, place.line) : null
@@ -95,7 +95,7 @@ export function AgenticCore() {
                 <div key={a} className="ag-core-row" role="row">
                   <span role="cell" className="ag-core-cell is-spec ag-codecell" style={{ gridRow: i + 2, gridColumn: 1 }}>
                     {at ? (
-                      <FileLink file="spec/WireTransferFixed.tla" line={at[0]}>
+                      <FileLink file="spec/WireTransferFixed.tla" line={at[0]} end={at[1]}>
                         <span className="ag-fn">{a}</span>
                         <span className="ag-fnloc">WireTransferFixed.tla, line {at[0]}</span>
                       </FileLink>
@@ -105,7 +105,7 @@ export function AgenticCore() {
                   </span>
                   <span role="cell" className={`ag-core-cell is-core ag-codecell ${coreBug ? 'has-bug' : ''}`} style={{ gridRow: i + 2, gridColumn: 2 }}>
                     {place ? (
-                      <FileLink file={dir + place.file} line={place.line}>
+                      <FileLink file={dir + place.file} line={place.line} block>
                         <span className="ag-fn">{breakable(place.function)}</span>
                         <span className="ag-fnloc">
                           {place.file}, line {place.line}

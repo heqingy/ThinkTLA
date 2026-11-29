@@ -1,6 +1,6 @@
 ---
 title: 'Challenge: the blue-eyed islanders'
-description: A famous logic puzzle about knowledge. Formalize it yourself, then check one formalization in TLC and explore what each islander knows, night by night.
+description: A famous logic puzzle about knowledge. Decide what the spec must say, have your agent write it, then check one formalization in TLC and explore what each islander knows, night by night.
 ---
 
 import { Callout } from 'nextra/components'
@@ -17,7 +17,7 @@ import { BLUE_EYES, BLUE_EYES_TLC } from '../../lib/islanders-sources.ts'
 
 <ChapterQuestion q="Can you write down what a perfect logician knows, and check it?">
   This one is a challenge. The puzzle is famous, and the hard part isn't the islanders: it's
-  knowledge. Try to formalize it yourself before you look at the answer.
+  knowledge. Decide what the spec has to say before you look at one.
 </ChapterQuestion>
 
 <IslandersOverview />
@@ -48,7 +48,9 @@ The islanders don't know how many of them have blue eyes. What happens next, and
 
 ## Try it yourself first
 
-Write the spec before you read on. These five questions are the whole job. Each has a hint.
+These five questions are the whole job. Before you read on, write your answers down in words: what
+the state is, and what each islander knows. Then give them to your agent, have it write the spec,
+and compare its spec with the one below. Each question has a hint.
 
 1. **What is the state?** Eye colors never change. So what does change from night to night?
    <details className="aside"><summary>Hint</summary>What people *know* changes. A world can be the set of people with blue eyes. Keep the set of worlds that are consistent with what happened in *public*: the announcement and who has left. Each islander also sees the others' eyes, so their own possibilities are the public worlds that agree with what they see.</details>
@@ -105,8 +107,8 @@ directly. Step through it; each stop explains the operators it introduces.
     `Done` lets the last state repeat, so TLC doesn't report a deadlock. `Next` is "a night, or the
     end", with `\/` meaning "or". `[][Next]_vars` says every step is `Next` or changes nothing. On
     its own that also allows the nights to never come: TLC finds a behavior that stutters in the
-    first state forever. `WF_vars(Night)` is weak fairness, as in the counter's
-    [addendum](/counter/fairness): if a night can happen, one eventually does.
+    first state forever. `WF_vars(Night)` is weak fairness, as in
+    [Leads-to and fairness](/counter/fairness): if a night can happen, one eventually does.
   </Stop>
   <Stop lines="58-78" title="the properties">
     `Answer` is the puzzle's answer in one line. It is an invariant: it says what holds after a
@@ -191,6 +193,8 @@ Hard, the prisoners and Einstein's riddle, but, as of November 2026, no blue-eye
 
 ## Run it in real TLC
 
+The setup is in [Run TLC locally](/run-tlc).
+
 <SpecFiles set="islanders" />
 
 <AgentTip />
@@ -216,3 +220,8 @@ java -jar tla2tools.jar -workers 1 -config BlueEyesSilentNobody.cfg BlueEyes.tla
   answer is only an invariant about what holds after each night.
 - **Plain TLA+ is short.** Sets, `\A`, `LET`, primes and `UNCHANGED` cover the whole puzzle: the
   whole model, fairness included, fits on one screen.
+
+Next, use the same habit on your own design: say what the state is and what must hold, then let an
+agent write the spec and the code.
+[Reproduce it, then apply it to your project](/agentic#reproduce-it-then-apply-it-to-your-project)
+shows how. Or go back to [Choose an example](/advanced).

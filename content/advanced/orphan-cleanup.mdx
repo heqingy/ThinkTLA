@@ -33,7 +33,7 @@ import {
 
 <OrphanOverview />
 
-This is the capstone of the advanced examples. The model has one group, one container, one machine, and two replicas. TLC finds the first bug in well under a second, and most of the work is deciding what to leave out.
+This is the capstone of the deep dives. The model has one group, one container, one machine, and two replicas. TLC finds the first bug in well under a second, and most of the work is deciding what to leave out.
 
 Every number on this page is from TLC 1.8.0 on the spec and configs in [Run it in real TLC](#run-it-in-real-tlc).
 
@@ -284,7 +284,7 @@ liveness result depends on.
 
 ## Run it in real TLC
 
-You need Java 11 or newer and [tla2tools.jar](https://github.com/tlaplus/tlaplus/releases), the
+You need Java 11 or newer (setup: [Run TLC locally](/run-tlc)) and [tla2tools.jar](https://github.com/tlaplus/tlaplus/releases), the
 TLA+ tools 1.8.0. Put the jar, `OrphanCleanup.tla`, and the `.cfg` files you want in one folder,
 and run the commands from there. `OrphanCleanup.tla` already has the translation in place. Read the
 files here, or download them all as a zip, with a README that has the commands for every config:
@@ -339,3 +339,7 @@ still held both bugs and the fixes. That is the real result here. A few decision
 What the model does not show: that the real system has no other bugs, or that the fenced design
 is correct once more groups and containers are added. For that, the model would need more pairs,
 and the checks would need to run on each one.
+
+This is the last of the five system designs; the [islanders](/advanced/blue-eyed-islanders) are an
+optional challenge. To use the method on your own design, with agents writing the spec and the code,
+follow [Reproduce it, then apply it to your project](/agentic#reproduce-it-then-apply-it-to-your-project).

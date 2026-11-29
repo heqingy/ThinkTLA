@@ -5,6 +5,7 @@ import { getPageMap } from 'nextra/page-map'
 import { TlGlyph } from '../components/Tl.tsx'
 import { SOURCE_URL, SourceLink } from '../components/SourceLink.tsx'
 import { SiteSearch } from '../components/SiteSearch.tsx'
+import { MovedRedirect } from '../components/MovedRedirect.tsx'
 
 import '@fontsource/fira-sans/400.css'
 import '@fontsource/fira-sans/400-italic.css'
@@ -64,6 +65,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         faviconGlyph="◇"
       />
       <body>
+        <MovedRedirect />
         <Layout
           navbar={<Navbar logo={<Logo />} projectLink={SOURCE_URL} />}
           search={<SiteSearch />}

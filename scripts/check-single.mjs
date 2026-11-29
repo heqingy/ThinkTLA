@@ -40,6 +40,33 @@ for (const r of routes) {
   console.log(r.padEnd(20), JSON.stringify(info))
 }
 
+// old routes and sections still work: each lands on its new page and heading, and the
+// address bar shows the new fragment (lib/moved.ts)
+for (const [from, to] of [
+  ['#/advanced/wire-transfer', '#/wire-transfer'],
+  ['#/advanced/agentic-development', '#/agentic'],
+  ['#/counter/run-tlc', '#/run-tlc'],
+  ['#/counter/run-tlc:beyond-tlc', '#/next:tools'],
+  ['#/next:advanced-examples', '#/advanced'],
+  ['#/advanced:tla-practice', '#/agentic'],
+  ['#/advanced:coming-chapters', '#/next:coming-chapters'],
+  ['#/:about-me', '#/acknowledgements:about-the-author'],
+]) {
+  await p.goto(url + '#/')
+  await p.goto(url + from)
+  await p.waitForSelector('article h1')
+  await p.waitForTimeout(250)
+  const got = await p.evaluate(() => {
+    const id = location.hash.split(':')[1]
+    const el = id ? document.getElementById(id) : null
+    // The heading is in view (a section near the end can't scroll to the top).
+    return { hash: location.hash, h1: document.querySelector('article h1')?.textContent, top: el ? Math.round(el.getBoundingClientRect().top) : null, h: innerHeight }
+  })
+  const ok = got.hash === to && (got.top === null || (got.top >= 0 && got.top < got.h - 40))
+  console.log(`alias ${from.padEnd(34)} → ${got.hash.padEnd(36)} ${ok ? 'ok' : 'WRONG'} (${got.h1}${got.top === null ? '' : `, heading at ${got.top}px`})`)
+  if (!ok) errors.push(`alias ${from} went to ${got.hash}`)
+}
+
 // search: type, pick with the keyboard, land on the heading
 await p.goto(url + '#/')
 await p.keyboard.press('/')
@@ -68,7 +95,7 @@ await lab.getByRole('button', { name: 'Skip to the result' }).click()
 await lab.locator('.trace').waitFor()
 console.log('checker:', (await lab.locator('.mc-console').innerText()).split('\n')[0])
 await p.screenshot({ path: out + 'check.png', fullPage: false })
-await p.goto(url + '#/counter/run-tlc')
+await p.goto(url + '#/run-tlc')
 await p.waitForSelector('article h1')
 // The spec viewer shows the embedded files with no loading step, and downloads one file or a zip.
 const viewer = p.locator('.spf').first()

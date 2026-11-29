@@ -57,10 +57,7 @@ no types, so the type invariant says what kind of value each variable is meant t
 
 It holds in all 22 states of the counter. It says nothing about the bug, and that's not its job. A
 type invariant checks the spec itself: a typo, an off-by-one, a variable set to a value nobody meant
-it to have. While this tutorial was being written, one of the fixes in
-[Two controllers, one restart](/advanced/split-brain-restart) had a one-line slip that set the
-task's generation to 2 instead of 1, and the state counts didn't reveal it. A type invariant saying
-both generations are 0 or 1 flags it at the second state.
+it to have.
 
 ## 2. A temporal property: check every behavior
 
@@ -107,9 +104,9 @@ other fails. Two examples:
 
 ### Thread 2 never runs
 
-Nothing in the spec forces a thread to take a step. Thread 2 can be ready to run, with its next
-step enabled, and still never get scheduled. So this is a legal behavior: Thread 1 runs to the end,
-and then nothing else ever happens.
+Now remove `fair+` from the spec. Without it, nothing forces a thread to take a step: Thread 2 can
+be ready to run, with its next step enabled, and still never get scheduled. So this becomes a legal
+behavior: Thread 1 runs to the end, and then nothing else ever happens.
 
 <DisagreeDiagram example="stall" />
 
@@ -123,12 +120,12 @@ states still to come could change the answer. The ✗ comes from how the behavio
 last state repeats forever, and the counter is never 2 in it.
 
 The invariant says *if* both threads finish, the counter is 2. It can't say that they *do* finish.
-(The counter's processes are declared `fair+`, which rules this behavior out. What that means is
-the subject of the [addendum on fairness](/counter/fairness).)
+Putting `fair+` back rules this behavior out again; [Leads-to and fairness](/counter/fairness)
+shows how.
 
 ### A repair after the fact
 
-Now suppose a separate step fixes the counter once both threads are done:
+Now put `fair+` back, and suppose a separate step fixes the counter once both threads are done:
 
 <Code code={REPAIR_STEP} />
 
@@ -139,11 +136,8 @@ Here's the lost update again, with the repair step added at the end:
 The temporal property now holds: the counter ends at 2 and stays there. But the invariant fails,
 because there's a moment, s6, when both threads are done and the counter is still 1. TLC reports
 exactly that for this spec: the invariant is violated, and `<>[](counter = N)` holds. This is
-*eventual consistency*, and the [wire transfer](/advanced/wire-transfer) example has the same
+*eventual consistency*, and the [wire transfer](/wire-transfer) example has the same
 shape: money in flight breaks "the total is always 2" but not "the total is eventually 2 again".
-
-(The new process also changes the type invariant: `pc` now has an entry for process 0, with its own
-label, so `TypeOK` needs `pc \in [Processes \cup {0} -> {"read", "add", "write", "FixUp", "Done"}]`.)
 
 So choose the definition that says what you actually need. "The answer is right whenever anyone
 looks" is an invariant. "The answer is eventually right" is a temporal property.
@@ -153,6 +147,6 @@ looks" is an invariant. "The answer is eventually right" is a temporal property.
 Invariants are cheaper to check, TLC can stop at the first bad state, and their error traces are
 short. Temporal properties can say things invariants can't, such as "every request is eventually
 answered." A good spec usually has both: invariants for "nothing bad happens," and a few temporal
-properties for "something good eventually happens." The
-[addendum](/counter/fairness) covers the two ideas temporal properties lead to in bigger specs:
+properties for "something good eventually happens." Later,
+[Leads-to and fairness](/counter/fairness) covers the two ideas temporal properties lead to in bigger specs:
 leads-to, and fairness.

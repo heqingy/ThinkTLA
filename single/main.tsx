@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { pageList } from './routes.ts'
-import { HOST_OWNS_HASH, navigate, onNavigate, parseHash, rewriteHref, routeHref, type Route } from './links.ts'
+import { navItems, pageList, type PageInfo } from './routes.ts'
+import { HOST_OWNS_HASH, movedHash, navigate, onNavigate, parseHash, rewriteHref, routeHref, type Route } from './links.ts'
 import { Search, sectionsOf } from './Search.tsx'
 import { TlGlyph } from '../components/Tl.tsx'
 import { GitHubIcon, SOURCE_URL, SourceLink } from '../components/SourceLink.tsx'
@@ -33,6 +33,7 @@ type MdxModule = { default: ComponentType<{ components?: Record<string, unknown>
 const modules = import.meta.glob<MdxModule>('../content/**/*.mdx', { eager: true })
 const PAGES = pageList().map((p) => ({ ...p, mod: modules[`../content/${p.file}`] }))
 const BY_ROUTE = new Map(PAGES.map((p) => [p.route, p]))
+const NAV = navItems()
 
 const PageContext = createContext('')
 
@@ -55,7 +56,9 @@ function heading(Tag: 'h2' | 'h3') {
 
 const MDX_COMPONENTS = {
   a({ href, children, ...rest }: { href?: string; children?: ReactNode }) {
-    const link = rewriteHref(href)
+    // A link to a section of this page (#id) becomes this page's route with that heading.
+    const page = useContext(PageContext)
+    const link = href?.startsWith('#') && !href.startsWith('#/') ? { href: routeHref(page, href.slice(1)) } : rewriteHref(href)
     return (
       <a
         {...rest}
@@ -106,11 +109,20 @@ function useTheme(): [Theme, () => void] {
   return [theme, next]
 }
 
+/** An old fragment (a moved page or section) becomes the new one in the address bar too. */
+function fixMovedHash() {
+  const now = HOST_OWNS_HASH ? null : movedHash(location.hash)
+  if (now) history.replaceState(null, '', now)
+}
+
 function useRoute(): Route {
   const [route, setRoute] = useState(() => parseHash(location.hash))
   useEffect(() => {
+    fixMovedHash()
     const fromHash = () => {
-      if (!HOST_OWNS_HASH) setRoute(parseHash(location.hash))
+      if (HOST_OWNS_HASH) return
+      setRoute(parseHash(location.hash))
+      fixMovedHash()
     }
     // A fresh object each time, so going to the same heading again still scrolls.
     const stop = onNavigate((r) => setRoute({ ...r }))
@@ -160,51 +172,36 @@ function useActiveSection(ids: string[], page: string) {
 }
 
 function Sidebar({ current, onNavigate }: { current: string; onNavigate: () => void }) {
-  const items: ReactNode[] = []
-  let group: string | undefined
-  let groupItems: ReactNode[] = []
-  const flush = () => {
-    if (group) {
-      items.push(
-        <li key={`g-${group}`} className="sf-nav-group">
-          <span className="sf-nav-group-label">{group}</span>
-          <ul>{groupItems}</ul>
-        </li>,
-      )
-    }
-    group = undefined
-    groupItems = []
-  }
-  let section: string | undefined
-  for (const p of PAGES) {
-    const link = (
-      <li key={p.route}>
-        <a href={routeHref(p.route)} aria-current={p.route === current ? 'page' : undefined} onClick={onNavigate}>
-          {p.label}
-        </a>
-      </li>
-    )
-    if (p.group !== group) {
-      flush()
-      section = undefined
-    }
-    if (p.group) {
-      group = p.group
-      // A separator heading (from _meta), before the first page of its section.
-      if (p.section && p.section !== section)
-        groupItems.push(
-          <li key={`s-${p.section}`} className="sf-nav-sep" role="presentation">
-            {p.section}
-          </li>,
-        )
-      section = p.section
-      groupItems.push(link)
-    } else items.push(link)
-  }
-  flush()
+  const link = (p: PageInfo) => (
+    <li key={p.route}>
+      <a href={routeHref(p.route)} aria-current={p.route === current ? 'page' : undefined} onClick={onNavigate}>
+        {p.label}
+      </a>
+    </li>
+  )
   return (
     <nav className="sf-nav" aria-label="Chapters">
-      <ul>{items}</ul>
+      <ul>
+        {NAV.map((item, i) =>
+          item.kind === 'page' ? (
+            link(item.page)
+          ) : item.kind === 'separator' ? (
+            // A titled separator labels the group below it; an untitled one is a divider.
+            item.title ? (
+              <li key={`s${i}`} className="sf-nav-sep" role="presentation">
+                {item.title}
+              </li>
+            ) : (
+              <li key={`s${i}`} className="sf-nav-divider" role="separator" />
+            )
+          ) : (
+            <li key={`f${i}`} className="sf-nav-group">
+              <span className="sf-nav-group-label">{item.label}</span>
+              <ul>{item.pages.map(link)}</ul>
+            </li>
+          ),
+        )}
+      </ul>
     </nav>
   )
 }

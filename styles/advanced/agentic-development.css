@@ -347,165 +347,6 @@
   white-space: nowrap;
 }
 
-.ag-excerpt {
-  margin: 0;
-}
-
-.ag-excerpt pre {
-  max-height: 22rem;
-  overflow: auto;
-}
-
-.ag-excerpt .tla-gutter {
-  width: 2.6rem;
-}
-
-.ag-excerpt pre {
-  font-size: 0.8rem;
-}
-
-.ag-excerpt-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-  padding: 0.4rem 0.75rem;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.8rem;
-}
-
-.ag-excerpt-lines {
-  color: var(--ink-3);
-}
-
-/* ---------- AgenticJourney ---------- */
-
-.ag-stops {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.ag-stop {
-  padding: 0.3rem 0.75rem;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  background: var(--panel);
-  font: inherit;
-  font-size: 0.88rem;
-  color: var(--ink-2);
-  cursor: pointer;
-}
-
-.ag-stop[aria-checked='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--panel);
-}
-
-.ag-says {
-  margin: 0.55rem 0;
-  font-size: 0.92rem;
-  color: var(--ink-2);
-}
-
-.ag-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-bottom: 0.5rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.ag-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.6rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  font: inherit;
-  font-size: 0.88rem;
-  color: var(--ink-2);
-  cursor: pointer;
-}
-
-.ag-tab[aria-selected='true'] {
-  border-bottom-color: var(--ink);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.ag-tab-n {
-  display: inline-grid;
-  place-items: center;
-  width: 1.15rem;
-  height: 1.15rem;
-  border-radius: 50%;
-  background: var(--panel-2);
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--ink-3);
-}
-
-.ag-panes {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.75rem;
-}
-
-.ag-pane {
-  min-width: 0;
-}
-
-.ag-builds {
-  margin-bottom: 0.4rem;
-}
-
-.ag-mapped {
-  margin: 0 0 0.4rem;
-  font-size: 0.82rem;
-  color: var(--ink-2);
-}
-
-.ag-mapped-k {
-  color: var(--ink-3);
-}
-
-/* The widget decides by its own width, not the window's: in the page column it shows one pane
-   at a time; in full screen (or any frame at least 880px wide) the artifact and the code sit side
-   by side, so the Code tab isn't needed. */
-.ag-journey .tla-lab-body {
-  container: agj / inline-size;
-}
-
-.ag-wide-hint {
-  font-size: 0.78rem;
-  color: var(--ink-3);
-  margin-left: auto;
-  align-self: center;
-}
-
-@container agj (min-width: 880px) {
-  .ag-tab.is-code-tab,
-  .ag-wide-hint {
-    display: none;
-  }
-}
-
-@container agj (max-width: 879px) {
-  .ag-panes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ag-panes:not(.is-code) .ag-pane-code,
-  .ag-panes.is-code .ag-pane-left {
-    display: none;
-  }
-}
-
 .ag-revs {
   display: flex;
   flex-direction: column;
@@ -912,15 +753,8 @@
   }
 }
 
-/* Full screen only gets wider on a wide window. */
-@media (max-width: 999px) {
-  .ag-wide-hint {
-    display: none;
-  }
-}
-
 /* Links into the folder viewer read as prose inside these widgets; file paths stay monospace. */
-.ag-journey .spf-link,
+.ag-revisions .spf-link,
 .ag-matrix .spf-link,
 .ag-replay .spf-link,
 .ag-prompts .spf-link,
@@ -929,7 +763,6 @@
   font-size: inherit;
 }
 
-.ag-excerpt-head .spf-link,
 .ag-prompt-bar .spf-link,
 .ag-findings .spf-link.is-path {
   font-family: var(--x-font-mono);
@@ -998,10 +831,6 @@
 
 /* ---------- Phones: shorter widgets ---------- */
 @media (max-width: 640px) {
-  .ag-excerpt pre {
-    max-height: 15rem;
-  }
-
   .ag-atomic {
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -1467,4 +1296,201 @@
 .ag-coderef .spf-link:hover .ag-fn,
 .ag-coderef .spf-link:focus-visible .ag-fn {
   color: hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness));
+}
+
+/* Quiet code references (CodeRef, and the core table's links) read as clickable on hover and
+   focus: a soft tint around them, the name in the accent color, a visible focus ring. */
+.ag-coderef .spf-link,
+.ag-codecell .spf-link {
+  cursor: pointer;
+  border-radius: 4px;
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.ag-coderef .spf-link:hover,
+.ag-codecell .spf-link:hover {
+  --ag-tint: color-mix(in srgb, hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness)) 10%, transparent);
+  background: var(--ag-tint);
+  box-shadow: 0 0 0 3px var(--ag-tint);
+}
+
+.ag-coderef .spf-link:hover .ag-fnloc,
+.ag-codecell .spf-link:hover .ag-fnloc {
+  color: var(--ink-2);
+}
+
+.ag-coderef .spf-link:focus-visible,
+.ag-codecell .spf-link:focus-visible {
+  outline: 2px solid hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness));
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-coderef .spf-link,
+  .ag-codecell .spf-link {
+    transition: none;
+  }
+}
+
+/* ---------- AgenticToyFlow: a toy example, stage by stage ---------- */
+
+.tf-scroll {
+  overflow-x: auto;
+}
+
+.tf-scroll.is-cut {
+  mask-image: linear-gradient(to right, #000 82%, transparent 100%);
+}
+
+.tf-scroll:focus-visible {
+  outline: 2px solid hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness));
+  outline-offset: 2px;
+}
+
+.tf .ov-hint {
+  padding: 0 0 0.35rem;
+}
+
+.tf-svg {
+  overflow: visible;
+  /* With the controls and the caption, the frame fits the window: on a wider column the
+     drawing stops growing at this height. */
+  max-height: max(560px, calc(100vh - 240px));
+}
+
+.tf-cap {
+  font-size: 11px;
+  fill: var(--ink-3);
+}
+
+.tf-fact {
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--ink-2);
+}
+
+.tf-note {
+  font-size: 11.5px;
+  fill: var(--ink-2);
+}
+
+.tf-ptitle {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--t1);
+}
+
+.tf-panel rect {
+  fill: color-mix(in srgb, var(--t1-soft) 45%, var(--panel));
+}
+
+/* The files are links: a tinted box with an accent border, a document glyph, the name in the
+   accent color. Hover and keyboard focus strengthen the border and the tint. */
+.tf {
+  --tf-accent: hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness));
+}
+
+.tf-file {
+  cursor: pointer;
+}
+
+.tf-file rect {
+  fill: color-mix(in srgb, var(--tf-accent) 9%, var(--panel));
+  stroke: color-mix(in srgb, var(--tf-accent) 55%, var(--panel));
+  stroke-width: 1.2;
+  transition: fill 120ms ease, stroke-width 120ms ease;
+}
+
+.tf-file text {
+  font-family: var(--x-font-mono);
+  font-variant-ligatures: none;
+  font-size: 11px;
+  font-weight: 500;
+  fill: color-mix(in srgb, var(--tf-accent) 80%, var(--ink));
+}
+
+.tf-glyph {
+  fill: none;
+  stroke: var(--tf-accent);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.tf-file:hover rect,
+.tf-file:focus-visible rect {
+  fill: color-mix(in srgb, var(--tf-accent) 20%, var(--panel));
+  stroke: var(--tf-accent);
+  stroke-width: 1.8;
+}
+
+/* Keyboard focus: a thicker border and a glow, visible on both themes. */
+.tf-file:focus-visible rect {
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--tf-accent) 70%, transparent));
+}
+
+.tf-file:focus,
+.tf-foot-link:focus {
+  outline: none;
+}
+
+.tf-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0 auto !important;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+
+.tf-hint-glyph {
+  fill: none;
+  stroke: var(--tf-accent);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tf-file rect {
+    transition: none;
+  }
+}
+
+/* Phones: the hint wraps under the controls; keep it at the start of its line. */
+@media (max-width: 640px) {
+  .tf-hint {
+    margin-left: 0 !important;
+  }
+}
+
+.tf-foot {
+  font-size: 11px;
+  text-anchor: middle;
+  fill: hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness));
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness)) 35%, transparent);
+}
+
+.tf-foot-link {
+  cursor: pointer;
+}
+
+.tf-foot-link:hover .tf-foot,
+.tf-foot-link:focus-visible .tf-foot {
+  text-decoration-color: currentColor;
+  font-weight: 600;
+}
+
+.tf-foot.is-warn {
+  fill: var(--warn);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+
+/* Full screen: the whole diagram fits the window's height. */
+.fit-frame.is-full.tf .tf-svg {
+  max-height: calc(100vh - 10.5rem);
 }

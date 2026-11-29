@@ -2,8 +2,10 @@
 //   #/                       first page
 //   #/counter/check          a page
 //   #/counter/check:heading  a heading on that page
+// Old routes and sections (lib/moved.ts) still work: they resolve to where they moved.
 
 import { EMBEDDED_SPECS } from '../lib/specs-embedded.ts'
+import { movedTo } from '../lib/moved.ts'
 
 export type Route = { page: string; heading: string }
 
@@ -42,7 +44,8 @@ export function navigate(href: string) {
   listeners.forEach((fn) => fn(parseHash(href)))
 }
 
-export function parseHash(hash: string): Route {
+/** The route as written in the fragment, before moved pages and sections are resolved. */
+function parseRaw(hash: string): Route {
   if (!isRouteHash(hash)) return { page: '', heading: '' }
   let h = hash.replace(/^#\/?/, '')
   try {
@@ -52,6 +55,26 @@ export function parseHash(hash: string): Route {
   }
   const i = h.indexOf(':')
   return i < 0 ? { page: h.replace(/\/$/, ''), heading: '' } : { page: h.slice(0, i).replace(/\/$/, ''), heading: h.slice(i + 1) }
+}
+
+/** A page or section that moved (lib/moved.ts), as its new route; anything else as written. */
+function resolve(r: Route): Route {
+  const to = movedTo(r.page, r.heading)
+  if (to === null) return r
+  const [page, heading = ''] = to.split('#')
+  return { page, heading }
+}
+
+export function parseHash(hash: string): Route {
+  return resolve(parseRaw(hash))
+}
+
+/** For an old fragment (#/counter/run-tlc, #/:about-me), the fragment it moved to; otherwise null. */
+export function movedHash(hash: string): string | null {
+  if (!isRouteHash(hash) || hash === '' || hash === '#') return null
+  const raw = parseRaw(hash)
+  const now = resolve(raw)
+  return now === raw ? null : routeHref(now.page, now.heading)
 }
 
 export function routeHref(page: string, heading = '') {
@@ -75,7 +98,8 @@ export function rewriteHref(href: string | undefined): { href?: string; download
   }
   if (href.startsWith('/')) {
     const [path, heading = ''] = href.slice(1).split('#')
-    return { href: routeHref(path.replace(/\/$/, ''), heading) }
+    const now = resolve({ page: path.replace(/\/$/, ''), heading })
+    return { href: routeHref(now.page, now.heading) }
   }
   return { href }
 }

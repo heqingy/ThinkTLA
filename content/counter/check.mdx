@@ -10,8 +10,8 @@ import { DEADLOCK_SPEC, DEADLOCK_TLC, MODEL_CFG } from '../../lib/sources.ts'
 
 # Run the model checker
 
-TLC needs three things: the spec, a value for each constant, and the properties to check. In the
-TLA+ Toolbox or the VS Code extension, those go in a model configuration:
+TLC needs three things: the spec, a value for each constant, and the properties to check. Those
+go in a model configuration file:
 
 <Code code={MODEL_CFG} />
 
@@ -34,8 +34,8 @@ With three or four threads the graph is too big for boxes, so each state becomes
 TLC finds 22 distinct states. Three of them are final, with both processes `Done`. Two of those
 have `counter = 2`. The third has `counter = 1`, and it breaks the property.
 
-The table is TLC's counterexample: a behavior from the initial state to the bad one. As in the
-TLA+ Toolbox, a pink cell changed in that step. Point at a row to find its state in the graph.
+The table is TLC's counterexample: a behavior from the initial state to the bad one. A pink cell
+changed in that step. Point at a row to find its state in the graph.
 
 1. Thread 1 reads `counter = 0` and computes `temp[1] = 1`.
 2. Thread 2 reads `counter = 0` too, before Thread 1 writes.
@@ -53,7 +53,7 @@ checking every behavior practical.
 
 The number of states still grows fast as the model gets bigger. Change N and run it again:
 
-<ModelChecker pickN fairness />
+<ModelChecker pickN />
 
 | Threads | Orderings | Distinct states | States generated |
 | ------: | --------: | --------------: | ---------------: |
@@ -69,22 +69,22 @@ That growth is why models stay small: two or three threads, a few requests, a ti
 design bugs already show up in small models, and a small model is one TLC can finish. For scale,
 specs of real multi-service systems often reach hundreds of thousands of states even in the
 smallest configuration that reproduces a bug, which TLC still checks in minutes. The
-[advanced examples](/advanced) show how to abstract a system until it gets there.
-
-Now turn off `fair+` and run again. The checker reports a different counterexample: one step, and
-then nothing ever again: a thread that stops for good. Whether a behavior like that should count is
-what fairness decides; see the [addendum on fairness](/counter/fairness). Even the fixed spec in
-the next chapter fails this way without fairness.
+[deep dives](/advanced) show how to abstract a system until it gets there.
 
 ## When nothing can happen next: deadlock
 
-Besides the properties you list, TLC checks one more thing by default: *deadlock*. A state is
-deadlocked when no step satisfies `Next`, so the system can't move on. TLC looks for a successor
-that satisfies `Next`, and the implicit stuttering that `[Next]_vars` allows doesn't supply one. In a spec, a
-deadlock is almost always a design bug, such as two threads each waiting for the other. (A request
-that's never answered while other things keep happening is a different problem: a liveness
-failure, which a [leads-to](/counter/fairness#leads-to-whenever-this-eventually-that) property
-catches.)
+Besides the properties you list, TLC checks one more thing by default: *deadlock*, a state where no
+step satisfies `Next`, so the system can't move on. In a spec, a deadlock is almost always a design
+bug, such as two threads each waiting for the other. The counter never deadlocks, so this is a
+detour; open it when TLC first reports one.
+
+<details className="aside">
+<summary>**A deadlock, and why the finished counter isn't one.** Two threads, two locks, opposite orders.</summary>
+
+TLC looks for a successor that satisfies `Next`, and the implicit stuttering that `[Next]_vars`
+allows doesn't supply one. (A request that's never answered while other things keep happening is a
+different problem: a liveness failure, which a
+[leads-to](/counter/fairness#leads-to-whenever-this-eventually-that) property catches.)
 
 Here two threads take two locks, in opposite orders:
 
@@ -98,12 +98,14 @@ and neither `await` can ever pass:
 Why doesn't the finished counter count as deadlocked? When both threads are `Done`, neither has a
 step left. PlusCal adds an explicit `Terminating` action to `Next` that is enabled once every
 process is `Done` and changes nothing (it's in the translation in
-[Write it in PlusCal](/counter/pluscal)). So a finished state still has a `Next` step, and TLC
+[Read the PlusCal spec](/counter/pluscal)). So a finished state still has a `Next` step, and TLC
 doesn't report it as a deadlock.
 
 TLC's `-deadlock` flag turns the check off. Use it sparingly: with the flag, TLC reports no error for
 the two-lock spec at all. If a system is meant to stop somewhere else, it's usually better to say
 so in the spec than to switch the check off. Here are both files, to read or to run in real TLC
-(the setup is in [Run it in real TLC](/counter/run-tlc)):
+(the setup is in [Run TLC locally](/run-tlc)):
 
 <SpecFiles set="deadlock" />
+
+</details>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 // "The system at a glance": the diagram each advanced chapter opens with.
 // One frame and a few SVG parts, so every chapter's diagram uses the same
@@ -16,6 +16,42 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 export type Tone = 'ink' | 't1' | 't2' | 't3' | 't4' | 'good' | 'bad' | 'warn' | 'muted'
 
 type Pt = [number, number]
+
+/**
+ * A box that scrolls sideways on narrow screens: whether it overflows, and whether it's scrolled
+ * to the end, so the caller can say so (`ov-hint`) and fade the cut-off edge.
+ */
+export function useSideScroll() {
+  // A callback ref, so a scroller that mounts after the first render (once data loads) is seen.
+  const [el, ref] = useState<HTMLDivElement | null>(null)
+  const [overflow, setOverflow] = useState(false)
+  const [atEnd, setAtEnd] = useState(false)
+  useEffect(() => {
+    if (!el) return
+    const check = () => {
+      setOverflow(el.scrollWidth > el.clientWidth + 2)
+      setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 2)
+    }
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    el.addEventListener('scroll', check, { passive: true })
+    return () => {
+      ro.disconnect()
+      el.removeEventListener('scroll', check)
+    }
+  }, [el])
+  return { ref, overflow, atEnd }
+}
+
+/** Says the diagram scrolls sideways, or that it's scrolled to the end. */
+export function SideScrollHint({ atEnd }: { atEnd: boolean }) {
+  return (
+    <p className="ov-hint" aria-hidden>
+      {atEnd ? 'Scrolled to the end' : 'Scroll sideways to see the whole diagram'} <span>→</span>
+    </p>
+  )
+}
 
 /**
  * The frame. `viewBox` is the SVG's own coordinate system. On narrow screens
@@ -42,33 +78,10 @@ export function Overview({
   // Grow with the column, but never past ~1.2× the drawing's own size, so text
   // reads the same size in every chapter's diagram.
   const vbWidth = Number(viewBox.split(/\s+/)[2]) || 640
-  const scroller = useRef<HTMLDivElement>(null)
-  // On narrow screens the diagram scrolls sideways; say so, and fade the cut-off edge.
-  const [overflow, setOverflow] = useState(false)
-  const [atEnd, setAtEnd] = useState(false)
-  useEffect(() => {
-    const el = scroller.current
-    if (!el) return
-    const check = () => {
-      setOverflow(el.scrollWidth > el.clientWidth + 2)
-      setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 2)
-    }
-    check()
-    const ro = new ResizeObserver(check)
-    ro.observe(el)
-    el.addEventListener('scroll', check, { passive: true })
-    return () => {
-      ro.disconnect()
-      el.removeEventListener('scroll', check)
-    }
-  }, [])
+  const { ref: scroller, overflow, atEnd } = useSideScroll()
   return (
     <figure className={`ov ${overflow ? 'is-overflow' : ''} ${overflow && !atEnd ? 'is-cut' : ''}`}>
-      {overflow && (
-        <p className="ov-hint" aria-hidden>
-          {atEnd ? 'Scrolled to the end' : 'Scroll sideways to see the whole diagram'} <span>→</span>
-        </p>
-      )}
+      {overflow && <SideScrollHint atEnd={atEnd} />}
       <div
         className="ov-scroll"
         ref={scroller}

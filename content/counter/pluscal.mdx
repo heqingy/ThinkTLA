@@ -1,6 +1,6 @@
 ---
-title: Write it in PlusCal
-description: The counter as a PlusCal algorithm. Labels are atomic steps, and pc is the program counter.
+title: Read the PlusCal spec
+description: Read the counter as a PlusCal algorithm. Labels are atomic steps, and pc is the program counter.
 ---
 
 import { Code } from '../../components/Code.tsx'
@@ -8,10 +8,11 @@ import { CodeTour, Stop } from '../../components/CodeTour.tsx'
 import { Interleaver } from '../../components/Interleaver.tsx'
 import { COUNTER, TRANSLATION } from '../../lib/sources.ts'
 
-# Write it in PlusCal
+# Read the PlusCal spec
 
 PlusCal is a small algorithm language that reads like pseudocode and compiles to TLA+. Here is the
-counter in PlusCal. Step through it, or click any line.
+counter in PlusCal, the kind of spec you'll ask an agent to write and then read closely yourself.
+Step through it, or click any line.
 
 <CodeTour code={COUNTER} title="The counter spec, one part at a time.">
   <Stop lines="1-3" title="variables">
@@ -33,8 +34,9 @@ counter in PlusCal. Step through it, or click any line.
     processes 1 and 2. Inside the body, `self` is the process's own number, so `temp[self]` is its
     own slot of `temp`.
 
-    `fair+` says a process that can take a step will eventually take it. Without it, TLA+ allows a
-    process to simply stop. The [addendum on fairness](/counter/fairness) shows why that matters.
+    `fair+` says a process that can take a step will eventually take it; without it, a process may
+    simply stop. You can set it aside until after the fix:
+    [Leads-to and fairness](/counter/fairness) comes back to it.
   </Stop>
   <Stop lines="12-17" title="labels">
     `read:`, `add:`, and `write:` are **labels**, the most important idea in PlusCal. Each label

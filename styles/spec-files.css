@@ -441,3 +441,201 @@
 .spf-code .spf-figure > pre {
   overflow: visible;
 }
+
+/* ---------- A file, previewed where the reader is (components/FilePreview.tsx) ---------- */
+
+.fpv {
+  --fpv-accent: hsl(var(--nextra-primary-hue, 232) var(--nextra-primary-saturation, 52%) var(--nextra-primary-lightness, 42%));
+  /* Centered in the window (the site's reset clears the dialog's own margin). */
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(64rem, calc(100vw - 3rem));
+  height: min(46rem, calc(100dvh - 4rem));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.28);
+  overflow: hidden;
+}
+
+.fpv::backdrop {
+  background: rgb(10 12 20 / 0.5);
+}
+
+html.dark .fpv::backdrop {
+  background: rgb(0 0 0 / 0.62);
+}
+
+.fpv-box {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.fpv-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding: 0.55rem 0.6rem 0.55rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.fpv-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.fpv-path {
+  font-family: var(--x-font-mono);
+  font-variant-ligatures: none;
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fpv-where {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fpv-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.fpv-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+}
+
+.fpv-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fpv-btn:focus-visible {
+  outline: 2px solid var(--fpv-accent);
+  outline-offset: 2px;
+}
+
+.fpv-label-short {
+  display: none;
+}
+
+.fpv-code {
+  flex: 1;
+  min-height: 0;
+}
+
+.fpv-code .tla-line.is-mark.is-mark-first {
+  box-shadow:
+    inset 3px 0 0 var(--warn),
+    inset 0 1px 0 color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
+.fpv-code .tla-line.is-mark.is-mark-last {
+  box-shadow:
+    inset 3px 0 0 var(--warn),
+    inset 0 -1px 0 color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
+.fpv-code .tla-line.is-mark.is-mark-first.is-mark-last {
+  box-shadow:
+    inset 3px 0 0 var(--warn),
+    inset 0 1px 0 color-mix(in srgb, var(--warn) 45%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
+/* Expanded: the whole window (the Fullscreen API, or a fixed overlay where it isn't allowed). */
+.fpv.is-full,
+.fpv:fullscreen {
+  width: 100vw;
+  height: 100dvh;
+  margin: 0;
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.fpv-box:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  background: var(--panel);
+}
+
+.fpv-box.is-full .fpv-code pre {
+  font-size: 0.9rem;
+}
+
+/* A short zoom in, unless the reader asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .fpv[open]:not(.is-full) {
+    animation: fpv-in 140ms ease-out;
+  }
+
+  .fpv[open]::backdrop {
+    animation: fpv-fade 140ms ease-out;
+  }
+}
+
+@keyframes fpv-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@keyframes fpv-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Phones: the dialog is the whole screen already; short labels, no expand button. */
+@media (max-width: 640px) {
+  .fpv {
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    inset: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .fpv-expand,
+  .fpv-label,
+  .fpv-label-long {
+    display: none;
+  }
+
+  .fpv-label-short {
+    display: inline;
+  }
+
+  .fpv-head {
+    padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  }
+}

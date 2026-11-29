@@ -1,19 +1,32 @@
 ---
-title: "Addendum: leads-to and fairness"
+title: Leads-to and fairness
 description: Leads-to says "whenever this, eventually that", and fairness decides whether a process may stop forever, which the counter's temporal property quietly relies on.
 ---
 
 import { Code } from '../../components/Code.tsx'
 import { FairnessLab } from '../../components/FairnessLab.tsx'
 import { Formula } from '../../components/Formula.tsx'
+import { ModelChecker } from '../../components/ModelChecker.tsx'
 import { EVERY_THREAD_FINISHES } from '../../lib/sources.ts'
 
-# Addendum: leads-to and fairness
+# Leads-to and fairness
 
-The counter's invariant needs neither of these ideas. Its temporal property does rely on fairness:
-the `fair+` in the spec is what rules out a thread that stops forever. You can follow the counter
-without the details, but you'll need both ideas as soon as a spec has requests that must be answered,
-or processes that might never get scheduled. The advanced examples use them throughout.
+Twice on the way here, fairness was left for later: the `fair+` in
+[the PlusCal spec](/counter/pluscal), and Thread 2, which
+[never runs](/counter/property#thread-2-never-runs) once `fair+` is removed. Here is what it does
+for the counter. With `fair+` on, the checker finds the lost update from
+[Run the model checker](/counter/check). Turn it off and run again:
+
+<ModelChecker fairness />
+
+The checker reports a different counterexample: one step, and then nothing ever again: a thread
+that stops for good. Even the fixed spec from [Fix the design](/counter/fix) fails this way without
+fairness.
+
+The counter's invariant needs no fairness, but its temporal property does, and so does almost every
+"eventually" in a bigger spec. This page covers the two ideas behind that: *leads-to*, the shape
+those properties take, and *fairness*, which decides whether a behavior that stops for good should
+count. The wire transfer and the deep dives use both.
 
 ## Leads-to: whenever this, eventually that
 
@@ -36,8 +49,7 @@ question the next section answers.
 
 ## Fairness: which behaviors count
 
-In [Define correctness](/counter/property#when-the-two-definitions-disagree), a thread that stops
-for good made the invariant and the temporal property disagree. A TLA+ spec says what *may* happen,
+A TLA+ spec says what *may* happen,
 and doing nothing is always allowed: at any point, a behavior may stutter forever. That's a feature.
 It's how TLA+ models crashes, stalls, and a scheduler that never gets around to a thread. It also
 means an "eventually" property can fail for a boring reason: nothing ran.
@@ -82,3 +94,9 @@ The counter spec uses `fair+`, but plain `fair` is enough for it: like the simpl
 never get disabled once they're possible. TLC gives the same results either way.
 
 </details>
+
+## Next: the wire transfer
+
+The [wire transfer](/wire-transfer) is the second example: two transfers, one account, and an
+overdraft. It adds sets and nondeterministic choice, and a property that needs weak fairness. Its
+fixed spec is the one the agents build against in [Build with AI agents](/agentic).

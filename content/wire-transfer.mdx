@@ -3,16 +3,16 @@ title: Wire transfer
 description: Two transfers, one account, and an overdraft. Sets and nondeterminism, the check-then-act race, and a property that only has to hold eventually.
 ---
 
-import { AgentTip, ChapterQuestion } from '../../components/ChapterIntro.tsx'
+import { AgentTip, ChapterQuestion } from '../components/ChapterIntro.tsx'
 import { Callout } from 'nextra/components'
-import { Challenge } from '../../components/Challenge.tsx'
-import { Code } from '../../components/Code.tsx'
-import { Formula } from '../../components/Formula.tsx'
-import { SpecFiles } from '../../components/SpecFiles.tsx'
-import { SpecDiff } from '../../components/SpecDiff.tsx'
-import { WireTransferByHand } from '../../components/WireTransferByHand.tsx'
-import { WireTransferGraph } from '../../components/WireTransferGraph.tsx'
-import { WireTransferOverview } from '../../components/WireTransferOverview.tsx'
+import { Challenge } from '../components/Challenge.tsx'
+import { Code } from '../components/Code.tsx'
+import { Formula } from '../components/Formula.tsx'
+import { SpecFiles } from '../components/SpecFiles.tsx'
+import { SpecDiff } from '../components/SpecDiff.tsx'
+import { WireTransferByHand } from '../components/WireTransferByHand.tsx'
+import { WireTransferGraph } from '../components/WireTransferGraph.tsx'
+import { WireTransferOverview } from '../components/WireTransferOverview.tsx'
 import {
   WIRE_ATOMIC,
   WIRE_DEFINE,
@@ -24,7 +24,7 @@ import {
   WIRE_RUN,
   WIRE_SPLIT,
   WIRE_VARIABLES,
-} from '../../lib/wire-transfer-sources.ts'
+} from '../lib/wire-transfer-sources.ts'
 
 # Wire transfer
 
@@ -62,8 +62,8 @@ amounts you thought of. The model checker runs all of them, and it does the same
 choice in the spec.
 
 `amount` and `ok` are indexed by transfer, so `amount[1]` is transfer 1's amount. The two transfers
-only interact through the balances. The `fair` keyword is weak fairness, from the
-[addendum on fairness](/counter/fairness). It matters for the last property in this chapter.
+only interact through the balances. The `fair` keyword is weak fairness, from
+[Leads-to and fairness](/counter/fairness). It matters for the last property in this chapter.
 
 The `define` block holds the properties. Three of them are invariants, and one is temporal. `InFlight`
 is a helper: the money withdrawn by transfers that have not deposited yet.
@@ -210,7 +210,7 @@ that keeps accepting transfers forever.
 
 ## Run it in real TLC
 
-You need Java 11 or newer. There are two specs, `WireTransfer.tla` (check and withdraw as two
+You need Java 11 or newer (setup: [Run TLC locally](/run-tlc)). There are two specs, `WireTransfer.tla` (check and withdraw as two
 steps) and `WireTransferFixed.tla` (one step), and one config per property. Read them here, or
 download them all as a zip, with a README that has the commands:
 
@@ -234,17 +234,19 @@ the `.cfg` you downloaded. The results on TLC 1.8.0:
 | `WireTransferFixed.tla` | `WireTransferEventually.cfg` | no error: 104 generated, 61 distinct |
 | `WireTransferFixed.tla` | `WireTransferInFlight.cfg` | no error: 104 generated, 61 distinct |
 
-TLC prints the whole counterexample for the first row of the table:
+The invariant runs stop at the first bad state, so their counts are smaller than the full graph's:
+`NoOverdrafts` shows 70 distinct states, not 117. The graph widgets above use a small browser model
+of the same spec. Its state counts and verdicts match the table, and the tests check that they still
+do.
 
 <details>
-<summary>TLC's output for <code>NoOverdrafts</code> on the two-step spec</summary>
+<summary>TLC's output for each run</summary>
+
+`NoOverdrafts` on the two-step spec, with the whole counterexample:
 
 <Code code={WIRE_OUT_OVERDRAFT} />
 
-</details>
-
-The other runs end with the same kind of summary. For the money invariant on the split spec, TLC
-stops at state 4 of the trace:
+`MoneyConserved` on the two-step spec stops at state 4 of the trace:
 
 <Code code={WIRE_OUT_MONEY} />
 
@@ -252,31 +254,30 @@ When the temporal property holds, TLC checks the whole state space once more and
 
 <Code code={WIRE_OUT_EVENTUALLY} />
 
-With the in-flight invariant, the output is the same shape, with no trace:
+The in-flight invariant has the same shape, with no trace:
 
 <Code code={WIRE_OUT_INFLIGHT} />
 
-The one-step spec with `NoOverdrafts` ends with:
+The one-step spec with `NoOverdrafts`:
 
 <Code code={WIRE_OUT_FIXED} />
 
-The graph widgets above use a small browser model of the same spec. Its state counts and verdicts
-match the table, and the tests check that they still do.
-
-The invariant counts differ from the full-graph counts because TLC stops at the first bad state.
-That's why `NoOverdrafts` shows 70 distinct states and not 117.
+</details>
 
 ## What to take away
 
-- A set and `\in` describe a choice the program might make. TLC explores every element, which a
-  test doesn't.
-- A check and the update it guards must be one step if no other process may change the value in
-  between. Otherwise the check goes stale, and the invariant breaks.
-- An invariant over the accounts alone fails in the middle of a transfer. Count the money in flight
-  and the same invariant holds in every state, with no fairness needed.
-- The account-only sum is only eventually restored, once the transfers have finished. That
-  "eventually" needs weak fairness, and it covers this finite batch of two transfers.
+- A set and `\in` describe a choice the program might make. TLC explores every element; a test
+  runs only the ones you wrote.
+- A check and the update it guards must be one step, or another transfer can make the check stale.
+- Choose what kind of property you're stating. Count the money in flight and conservation is an
+  invariant, true in every state. The account-only sum is restored only eventually, which needs
+  weak fairness and covers this batch of two transfers.
 
 For a different take on the same two-account example, read Hillel Wayne's
-[conceptual overview on learntla](https://learntla.com/intro/conceptual-overview.html). Then the
-[counter chapter](/counter/property) or [Where to go next](/next) lists the other advanced examples.
+[conceptual overview on learntla](https://learntla.com/intro/conceptual-overview.html).
+
+**Next, build it with agents.** This chapter's fixed spec is the contract in
+[Build with AI agents](/agentic). There you run the checks on what three agents built from it, then
+[reproduce the example and apply it to your own design](/agentic#reproduce-it-then-apply-it-to-your-project).
+[Why precise specs matter](/why) comes first, if you want the argument for it. For more designs like
+this one, see the [deep dives](/advanced).

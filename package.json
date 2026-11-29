@@ -7,7 +7,7 @@
     "dev": "next dev",
     "prebuild": "node scripts/gen-example-manifest.mjs",
     "build": "next build",
-    "postbuild": "pagefind --site out --output-path out/_pagefind",
+    "postbuild": "node scripts/redirect-stubs.mjs && pagefind --site out --output-path out/_pagefind",
     "start": "next start",
     "serve": "node scripts/serve.mjs",
     "test": "node --test lib/*.test.ts",

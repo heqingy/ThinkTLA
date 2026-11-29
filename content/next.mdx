@@ -1,54 +1,12 @@
 ---
-title: Where to go next
-description: The advanced examples, the chapters still to come, and where to learn more.
+title: Further reading
+description: Where to learn more, the tools beyond TLC, and the chapters still to come.
 ---
 
-# Where to go next
+# Further reading
 
-The counter is the smallest example that shows the whole loop: model, properties, check, fix. To
-run it yourself, see [Run it in real TLC](/counter/run-tlc).
-
-## Advanced examples
-
-The [advanced examples](/advanced), next in the menu, apply the same approach to bigger designs.
-They come in two parts.
-
-**TLA+ understanding:** a deep dive into modeling, with more examples.
-
-- [Wire transfer](/advanced/wire-transfer): sets, nondeterministic choice, and a check-then-act
-  race that overdraws an account.
-- [Retries over a lossy network](/advanced/lossy-network): the counter as a service. A network that
-  loses messages, a retry the server counts twice, an idempotency key, and the fairness a "the reply
-  eventually arrives" property needs.
-- [Stuck in a transition](/advanced/stuck-transition): one implicit piece of state, the pending
-  work item, explains why a resource gets stuck and collapses a patched state machine.
-- [Two controllers, one restart](/advanced/split-brain-restart): two proposed fixes for a
-  split-brain race, each written as a small change to the spec so nobody has to argue about what
-  a fix means.
-- [A cache fed by change data capture](/advanced/cdc-cache): a two-phase commit lets a cache get
-  ahead of its database, and TLC shows how values then go backwards.
-- [Cleaning up orphaned machines](/advanced/orphan-cleanup): several services, two views of
-  every resource, and a cleanup job that kills healthy machines after ownership moves.
-- [Challenge: the blue-eyed islanders](/advanced/blue-eyed-islanders): a logic puzzle about
-  knowledge. Formalize it yourself, then check one formalization in TLC.
-
-**TLA+ practice:** agentic development.
-
-- [Agentic development with TLA+](/advanced/agentic-development): the wire transfer's spec as a
-  contract, three agent-written builds, and the checks that show what each build preserves.
-
-## Coming chapters
-
-These are planned but not written yet:
-
-- **Writing TLA+ directly.** The counter without PlusCal: `Init` and `Next` written by hand, with
-  `\A` and `\E`, `UNCHANGED`, `EXCEPT`, records, and sequences, and a short operator cheat sheet.
-  Most published specs look like this.
-- **Refinement.** The idea TLA+ is built on: a detailed spec *implements* an abstract one, and TLC
-  can check that it does, for example that the fixed counter implements a one-step "atomic
-  increment" spec.
-- **Making big models checkable.** Model values, symmetry sets, state constraints, and simulation:
-  the tools that keep a realistic model small enough for TLC.
+The examples are in [Deep dives](/advanced). This page is for what comes after them: books and
+courses, the other TLA+ tools, and the chapters still to come.
 
 ## Learn more
 
@@ -68,3 +26,39 @@ and the [TLA+ home page](https://lamport.azurewebsites.net/tla/tla.html) for dow
 The [TLA+ examples repository](https://github.com/tlaplus/Examples) has specs of many real
 algorithms and systems to read and run, and the [TLA+ Google group](https://groups.google.com/g/tlaplus)
 is the place to ask questions.
+
+## Tools beyond TLC [#tools]
+
+TLC is the tool this guide uses, but it isn't the only one:
+
+- **An editor.** The [TLA+ extension for VS Code](https://github.com/tlaplus/vscode-tlaplus) runs
+  the PlusCal translator and TLC from the editor and shows error traces. The older
+  [TLA+ Toolbox](https://lamport.azurewebsites.net/tla/toolbox.html) is an all-in-one IDE.
+- **Random simulation.** For a state space too big to explore fully, `java -jar tla2tools.jar
+  -simulate` checks random behaviors instead, which finds many bugs quickly but proves nothing. The
+  [TLC options](https://lamport.azurewebsites.net/tla/current-tools.pdf) are listed in Lamport's
+  tools guide.
+- **A symbolic model checker.** [Apalache](https://apalache-mc.org/) checks TLA+ with an SMT
+  solver instead of listing states. It handles some specs TLC can't, such as ones with large or
+  unbounded values, up to a bounded number of steps, and it can check that an invariant is
+  inductive.
+- **Proofs.** The [TLA+ Proof System (TLAPS)](https://proofs.tlapl.us/) checks proofs that a
+  property holds for every size of system, not just the small models TLC explores.
+- **Trace validation.** Recording traces from a real implementation and checking them against the
+  spec connects the spec to the code ([Cirstea et al., 2024](https://arxiv.org/abs/2404.16075)).
+- **Another syntax.** [Quint](https://github.com/informalsystems/quint) is a language with a
+  programmer-friendly syntax on the same logic as TLA+, and it uses Apalache.
+
+## Coming chapters
+
+These are planned but not written yet:
+
+- **Reading plain TLA+.** Most published specs skip PlusCal, and an agent may too. This
+  chapter reads the counter as plain TLA+: `Init` and `Next`, `\A` and `\E`, `UNCHANGED`, `EXCEPT`,
+  records, and sequences, with a short operator cheat sheet. The
+  [islanders](/advanced/blue-eyed-islanders) are a first taste.
+- **Refinement.** The idea TLA+ is built on: a detailed spec *implements* an abstract one, and TLC
+  can check that it does, for example that the fixed counter implements a one-step "atomic
+  increment" spec.
+- **Making big models checkable.** Model values, symmetry sets, state constraints, and simulation:
+  the tools that keep a realistic model small enough for TLC.
