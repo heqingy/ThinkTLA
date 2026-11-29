@@ -759,6 +759,7 @@ article > .tla-code {
 /* ---------- Hero: the lost update ---------- */
 
 .lu {
+  container-type: inline-size;
   margin: 1.5rem 0 2.25rem;
   padding: 1.1rem 1.5rem 1.2rem;
   border: 1px solid var(--line);
@@ -792,6 +793,13 @@ article > .tla-code {
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
   gap: 1.25rem;
   align-items: start;
+}
+
+/* Stack the code and timeline when the frame is too narrow for both columns (e.g. tablet with sidebar open). */
+@container (max-width: 680px) {
+  .lu-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .lu-code .tla-line.is-tint {
@@ -3781,4 +3789,74 @@ aside ul > li:not(:has(a, button)) {
 .landing-note > p,
 .landing-lead > p {
   margin: 0;
+}
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.4rem 0 0.5rem;
+}
+.landing-cta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 8px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  color: var(--ink) !important;
+  font-size: 0.96rem;
+  font-weight: 600;
+  text-decoration: none !important;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.landing-cta a:hover {
+  border-color: var(--ink-3);
+  background: var(--panel-2);
+}
+.landing-cta.is-primary a {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--panel) !important;
+}
+.landing-cta.is-primary a:hover {
+  background: var(--ink-2);
+  border-color: var(--ink-2);
+}
+.landing-cta a:focus-visible {
+  outline: 2px solid hsl(var(--nextra-primary-hue) var(--nextra-primary-saturation) var(--nextra-primary-lightness));
+  outline-offset: 2px;
+}
+
+/* Keep Nextra's breadcrumb and CopyPage button on a shared top row so CopyPage
+   never crowds page headings (causing mid-word breaks) or the landing eyebrow. */
+article > .nextra-breadcrumb {
+  float: inline-start;
+  min-height: 2rem;
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  margin-inline-end: 0.75rem;
+  max-width: 100%;
+}
+article > .nextra-border[class*='float-end'] {
+  margin-bottom: 0.5rem;
+}
+article > main {
+  clear: both;
+}
+
+@media (max-width: 480px) {
+  article h1 {
+    font-size: 1.85rem;
+  }
+}
+
+/* Tighten Nextra's external-link arrow icon (24x24 viewBox with wide side padding)
+   so it doesn't leave a stray space before trailing punctuation. */
+article a[target='_blank'] > svg.x\:inline.x\:align-baseline {
+  margin-left: -0.22em;
+  margin-right: -0.22em;
+  height: 0.85em;
+  width: 0.85em;
+  vertical-align: -0.06em;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import MiniSearch, { type SearchResult } from 'minisearch'
 import index from 'virtual:search-index'
-import { navigate, routeHref } from './links.ts'
+import { navigate, onNavigate, routeHref } from './links.ts'
 
 // Full-text search over every page, entirely in the browser. The index is
 // built from the MDX at build time and embedded in the file, so it works
@@ -87,8 +87,19 @@ export function Search() {
     return () => window.removeEventListener('pointerdown', away)
   }, [open])
 
+  useEffect(() => {
+    const stop = onNavigate(() => {
+      setQ('')
+      setOpen(false)
+    })
+    return () => {
+      stop()
+    }
+  }, [])
+
   const go = (s: Section) => {
     navigate(routeHref(s.page, s.id))
+    setQ('')
     setOpen(false)
     input.current?.blur()
   }

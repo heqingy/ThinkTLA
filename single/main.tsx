@@ -312,8 +312,7 @@ function App() {
           )}
           <footer className="sf-footer">
             By <a href="https://www.linkedin.com/in/heqing-ya" target="_blank" rel="noopener noreferrer">Heqing Ya</a>, using <a href="https://www.databricks.com/blog/introducing-omnigent-meta-harness-combine-control-and-share-your-agents" target="_blank" rel="noopener noreferrer">Omnigent</a>{' '}
-            and <a href="https://www.databricks.com/product/artificial-intelligence/unity-gateway" target="_blank" rel="noopener noreferrer">Databricks Unity Gateway</a>. Every
-            example runs in your browser, and every result is checked against TLC. Single-file edition, built {__BUILD_DATE__}.{' '}
+            and <a href="https://www.databricks.com/product/artificial-intelligence/unity-gateway" target="_blank" rel="noopener noreferrer">Databricks Unity Gateway</a>.{' '}
             <SourceLink newTab />
           </footer>
         </main>

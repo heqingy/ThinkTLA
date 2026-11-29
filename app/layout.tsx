@@ -4,6 +4,7 @@ import { Head } from 'nextra/components'
 import { getPageMap } from 'nextra/page-map'
 import { TlGlyph } from '../components/Tl.tsx'
 import { SOURCE_URL, SourceLink } from '../components/SourceLink.tsx'
+import { SiteSearch } from '../components/SiteSearch.tsx'
 
 import '@fontsource/fira-sans/400.css'
 import '@fontsource/fira-sans/400-italic.css'
@@ -65,6 +66,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <Layout
           navbar={<Navbar logo={<Logo />} projectLink={SOURCE_URL} />}
+          search={<SiteSearch />}
           pageMap={await getPageMap()}
           docsRepositoryBase="https://lamport.azurewebsites.net/tla/tla.html"
           editLink={null}
@@ -73,8 +75,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <Footer>
               <span className="site-footer">
                 By <a href="https://www.linkedin.com/in/heqing-ya">Heqing Ya</a>, using <a href="https://www.databricks.com/blog/introducing-omnigent-meta-harness-combine-control-and-share-your-agents">Omnigent</a>{' '}
-                and <a href="https://www.databricks.com/product/artificial-intelligence/unity-gateway">Databricks Unity Gateway</a>. Every
-                example runs in your browser, and every result is checked against TLC. <SourceLink />
+                and <a href="https://www.databricks.com/product/artificial-intelligence/unity-gateway">Databricks Unity Gateway</a>. <SourceLink />
               </span>
             </Footer>
           }
