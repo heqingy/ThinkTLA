@@ -84,6 +84,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           {children}
         </Layout>
+        {/* Cloudflare Web Analytics */}
+        <script
+          type="module"
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "a32ec47d63b943afbec85fa45a5d0dd0"}'
+        />
       </body>
     </html>
   )
